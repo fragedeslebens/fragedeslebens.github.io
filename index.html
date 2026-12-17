@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="FRAGE DES LEBENS — die öffentliche Abstimmung über die kleinen Fragen, die alle kennen." />
+  <title>FRAGE DES LEBENS — Die tägliche Abstimmung</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="FRAGE DES LEBENS Startseite">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
+        <span class="brand-wordmark">FRAGE <em>DES</em> LEBENS</span>
+      </a>
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <a href="#how-it-works">So funktioniert's</a>
+        <a href="#queue">Warteschlange</a>
+        <button class="text-button" type="button" data-open="faq-modal">FAQ</button>
+      </nav>
+      <button class="account-button" id="account-button" type="button" data-open="account-modal">
+        <span class="account-dot" aria-hidden="true"></span>
+        <span id="account-label">KONTO</span>
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="hero-section" aria-labelledby="question-heading">
+        <div class="hero-rail" aria-hidden="true">
+          <span class="rail-line"></span>
+          <span class="rail-label">NO. <strong id="question-number">001</strong></span>
+        </div>
+        <div class="hero-content">
+          <div class="eyebrow-row">
+            <p class="eyebrow"><span class="live-dot"></span>JETZT AKTIV</p>
+            <p class="demo-label">DEMO-MODUS</p>
+          </div>
+          <p class="question-kicker" id="question-kicker">DIE FRAGE DES TAGES</p>
+          <h1 id="question-heading">Nutella mit oder ohne Butter?</h1>
+          <p class="question-note">Eine Frage. Zwei Seiten. Deine Stimme zählt.</p>
+          <div class="answer-grid" role="group" aria-label="Antwortmöglichkeiten">
+            <button class="answer-button answer-primary" type="button" data-answer="with" id="answer-with">
+              <span class="answer-index">01</span>
+              <span class="answer-label">MIT BUTTER</span>
+              <span class="answer-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="answer-button answer-secondary" type="button" data-answer="without" id="answer-without">
+              <span class="answer-index">02</span>
+              <span class="answer-label">OHNE BUTTER</span>
+              <span class="answer-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="vote-feedback" id="vote-feedback" role="status" aria-live="polite" hidden>
+            <span class="feedback-icon">✓</span>
+            <span>Deine Stimme ist gezählt. Danke fürs Mitmachen.</span>
+          </div>
+          <div class="stats-row">
+            <div class="stat-block">
+              <span class="stat-label">STIMMEN GESAMT</span>
+              <strong class="stat-value" id="total-votes">842</strong>
+            </div>
+            <div class="stat-block stat-progress">
+              <div class="stat-label-line"><span class="stat-label">FORTSCHRITT</span><strong id="progress-percent">84,2 %</strong></div>
+              <div class="progress-track" aria-label="Fortschritt bis 1.000 Stimmen"><span id="progress-bar"></span></div>
+              <span class="progress-caption">Ziel: 1.000 Stimmen</span>
+            </div>
+            <div class="stat-block stat-time">
+              <span class="stat-label">VERBLEIBEND</span>
+              <strong class="stat-value timer" id="countdown">58:42:17</strong>
+              <span class="progress-caption">oder bis 1.000 Stimmen</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-side-note">
+          <span class="side-note-line"></span>
+          <span>ÖFFENTLICH<br />&amp; OHNE KONTO</span>
+        </div>
+      </section>
+
+      <section class="submit-section" id="submit-question" aria-labelledby="submit-heading">
+        <div class="submit-copy">
+          <p class="eyebrow">DEINE IDEE</p>
+          <h2 id="submit-heading">Du hast eine<br /><em>bessere Frage?</em></h2>
+        </div>
+        <div class="submit-action">
+          <p>Reiche deine eigene Frage ein und lass die Community entscheiden.</p>
+          <button class="outline-button" type="button" data-open="submit-modal">
+            <span>EIGENE FRAGE EINREICHEN</span><span class="button-arrow">↗</span>
+          </button>
+          <small>Einreichung ab 1 € · DEMO, keine echte Zahlung</small>
+        </div>
+      </section>
+
+      <section class="info-section" id="how-it-works" aria-labelledby="info-heading">
+        <div class="section-heading-row">
+          <div>
+            <p class="eyebrow">DAS PRINZIP</p>
+            <h2 id="info-heading">Kleine Fragen.<br /><em>Große Diskussionen.</em></h2>
+          </div>
+          <span class="section-index">02 / 03</span>
+        </div>
+        <div class="principles-grid">
+          <article class="principle-item">
+            <span class="principle-number">01</span>
+            <h3>Eine Frage zur Zeit</h3>
+            <p>Die Startseite bleibt fokussiert. Eine aktive Frage, zwei klare Antworten — mehr braucht es nicht.</p>
+          </article>
+          <article class="principle-item">
+            <span class="principle-number">02</span>
+            <h3>1.000 Stimmen oder 72 Stunden</h3>
+            <p>Was zuerst eintritt, beendet die Runde. Danach wartet schon die nächste Frage.</p>
+          </article>
+          <article class="principle-item">
+            <span class="principle-number">03</span>
+            <h3>Deine Frage im Rampenlicht</h3>
+            <p>Mit einem Konto und 1 € Grundentgelt kommt deine Frage in die Warteschlange.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="queue-section" id="queue" aria-labelledby="queue-heading">
+        <div class="queue-intro">
+          <p class="eyebrow">ALS NÄCHSTES</p>
+          <h2 id="queue-heading">Die Warteschlange</h2>
+          <p>Priorität entsteht durch das höchste Gebot. In dieser Demo kannst du deine eigenen Fragen später nach oben setzen.</p>
+        </div>
+        <div class="queue-list" id="queue-list" aria-live="polite"></div>
+      </section>
+
+      <section class="closing-section">
+        <p class="closing-mark">FRAGE<br /><span>?</span></p>
+        <p class="closing-line">Die nächste gute Frage<br /><em>kommt bestimmt.</em></p>
+        <button class="solid-button" type="button" data-open="submit-modal">EIGENE FRAGE EINREICHEN <span>↗</span></button>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand">FRAGE <em>DES</em> LEBENS <span>© 2026</span></div>
+      <div class="footer-links">
+        <button type="button" data-open="faq-modal">FAQ</button>
+        <button type="button" data-open="about-modal">Über uns</button>
+        <button type="button" data-open="contact-modal">Kontakt</button>
+        <button type="button" data-open="legal-modal">Impressum</button>
+        <button type="button" data-open="privacy-modal">Datenschutz</button>
+      </div>
+      <p class="footer-demo">FRONTEND-DEMO · KEINE ECHTEN ZAHLUNGEN</p>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="submit-modal" hidden>
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+      <button class="modal-close" type="button" data-close="submit-modal" aria-label="Fenster schließen">×</button>
+      <div class="modal-header">
+        <p class="eyebrow">DEMO-EINREICHUNG</p>
+        <h2 id="submit-modal-title">Deine Frage<br /><em>für alle.</em></h2>
+        <p class="modal-intro">Eine gute Frage ist kurz, klar und bringt Menschen sofort auf eine Seite.</p>
+      </div>
+      <div id="submit-login-note" class="inline-note" hidden>
+        <strong>Ein Konto ist für Einreichungen nötig.</strong>
+        <span>Abstimmen geht weiterhin ohne Konto.</span>
+        <button class="link-button" type="button" data-open="account-modal" data-close-current="submit-modal">Jetzt Demo-Konto öffnen →</button>
+      </div>
+      <form id="submit-form" class="question-form">
+        <label for="new-question">Deine Frage</label>
+        <input id="new-question" name="question" type="text" maxlength="90" placeholder="z. B. Frühstück süß oder herzhaft?" required />
+        <div class="form-two-col">
+          <div><label for="new-answer-a">Antwort 01</label><input id="new-answer-a" name="answerA" type="text" maxlength="32" placeholder="SÜSS" required /></div>
+          <div><label for="new-answer-b">Antwort 02</label><input id="new-answer-b" name="answerB" type="text" maxlength="32" placeholder="HERZHAFT" required /></div>
+        </div>
+        <div class="form-preview">
+          <span class="preview-label">VORSCHAU</span>
+          <strong id="preview-question">Deine Frage?</strong>
+          <div><span id="preview-a">ANTWORT 01</span><span id="preview-b">ANTWORT 02</span></div>
+        </div>
+        <div class="price-line"><span>Grundentgelt</span><strong>1,00 €</strong></div>
+        <p class="form-disclaimer">Demo-Modus: Es wird keine Zahlung ausgelöst. Deine Frage wird lokal in die Warteschlange aufgenommen.</p>
+        <button class="solid-button full-width" type="submit">FRAGE IN DEMO EINREIHEN <span>↗</span></button>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="account-modal" hidden>
+    <section class="modal modal-account" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+      <button class="modal-close" type="button" data-close="account-modal" aria-label="Fenster schließen">×</button>
+      <div class="modal-header">
+        <p class="eyebrow">DEMO-KONTO</p>
+        <h2 id="account-modal-title">Dein Bereich.</h2>
+        <p class="modal-intro">Ein lokales Demo-Konto, damit du Fragen einreichen und Gebote testen kannst.</p>
+      </div>
+      <div id="auth-view">
+        <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-mode="login">ANMELDEN</button><button class="auth-tab" type="button" data-auth-mode="register">REGISTRIEREN</button></div>
+        <form id="auth-form" class="question-form compact-form">
+          <label for="auth-name">Name</label>
+          <input id="auth-name" type="text" placeholder="Dein Name" required />
+          <label for="auth-email">E-Mail</label>
+          <input id="auth-email" type="email" placeholder="du@beispiel.de" required />
+          <p class="form-disclaimer">Nur Demo: Die Daten bleiben in deinem Browser und werden nicht übertragen.</p>
+          <button class="solid-button full-width" type="submit" id="auth-submit">DEMO-ANMELDUNG <span>↗</span></button>
+        </form>
+      </div>
+      <div id="account-view" hidden>
+        <div class="account-summary"><span class="avatar">JK</span><div><strong id="account-name">Demo Nutzer</strong><span id="account-email">demo@frage-des-lebens.de</span></div><span class="demo-chip">DEMO</span></div>
+        <div class="account-tabs"><button class="account-tab active" type="button" data-account-view="user">MEINE FRAGEN</button><button class="account-tab" type="button" data-account-view="admin">ADMIN-DASHBOARD</button></div>
+        <div id="user-dashboard" class="dashboard-content"></div>
+        <div id="admin-dashboard" class="dashboard-content" hidden></div>
+        <button class="link-button logout-button" id="logout-button" type="button">Demo-Konto abmelden</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="faq-modal" hidden>
+    <section class="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="faq-title">
+      <button class="modal-close" type="button" data-close="faq-modal" aria-label="Fenster schließen">×</button>
+      <p class="eyebrow">KURZ ERKLÄRT</p><h2 id="faq-title">FAQ</h2>
+      <div class="faq-list">
+        <details open><summary>Wie funktioniert die Abstimmung?</summary><p>Auf der Startseite gibt es immer genau eine aktive Frage. Klicke auf eine der zwei Antworten — ohne Registrierung. Das Ergebnis bleibt bis zum Ende der Runde verborgen.</p></details>
+        <details><summary>Wie lange bleibt eine Frage aktiv?</summary><p>Bis 1.000 gültige Stimmen erreicht sind oder maximal 72 Stunden vergangen sind. Was zuerst eintritt, beendet die Runde.</p></details>
+        <details><summary>Wann wird die nächste Frage veröffentlicht?</summary><p>Direkt nach dem Ende der aktuellen Runde. In der Demo übernimmt die nächste Frage aus der Warteschlange automatisch.</p></details>
+        <details><summary>Wie kann ich eine eigene Frage einreichen?</summary><p>Erstelle ein Demo-Konto, formuliere deine Frage mit genau zwei Antworten und reiche sie für 1 € Grundentgelt ein. In dieser Version wird nichts abgebucht.</p></details>
+        <details><summary>Wie funktioniert die Priorisierung?</summary><p>Jede Frage startet mit 1 €. Das höchste Gebot steht oben. Erhöhungen sind ab 0,50 € möglich. In dieser Demo werden Gebote nur lokal simuliert.</p></details>
+        <details><summary>Kann ich ohne Konto abstimmen?</summary><p>Ja. Abstimmen ist öffentlich und ohne Konto möglich. Ein Konto brauchst du erst, wenn du selbst eine Frage einreichen möchtest.</p></details>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="about-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="about-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">DIE IDEE</p><h2>Über uns</h2><p class="large-copy">FRAGE DES LEBENS macht aus kleinen Alltagsfragen einen gemeinsamen Moment. Keine endlosen Feeds, keine Likes — nur eine Frage, zwei Antworten und eine Community, die entscheidet.</p><p class="form-disclaimer">Diese Website ist eine lokal ausführbare Frontend-Demo. Backend, echte Konten und Zahlungen sind noch nicht verbunden.</p></section></div>
+  <div class="modal-backdrop" id="contact-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="contact-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">HALLO SAGEN</p><h2>Kontakt</h2><p class="large-copy">Du hast Feedback, eine Frage oder eine besonders gute Frage? Schreib uns in der späteren Produktversion über den Kontaktbereich.</p><a class="outline-button full-width" href="mailto:hallo@frage-des-lebens.de">E-MAIL ÖFFNEN <span>↗</span></a></section></div>
+  <div class="modal-backdrop" id="legal-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="legal-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHES</p><h2>Impressum</h2><p class="large-copy">FRAGE DES LEBENS<br />Frontend-Demo ohne Betreiberbetrieb.<br /><br />Verantwortlich für diese Demo: Jabo Kra</p><p class="form-disclaimer">Vor einer öffentlichen Veröffentlichung müssen vollständige Anbieterangaben ergänzt werden.</p></section></div>
+  <div class="modal-backdrop" id="privacy-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="privacy-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHES</p><h2>Datenschutz</h2><p class="large-copy">Diese Demo speichert Abstimmungen, Fragen und Demo-Kontodaten ausschließlich im LocalStorage deines Browsers. Es findet keine Übertragung an einen Server statt.</p><p class="form-disclaimer">Für einen späteren Echtbetrieb muss eine vollständige Datenschutzerklärung ergänzt und die serverseitige Datenverarbeitung dokumentiert werden.</p></section></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="script.js"></script>
+</body>
+</html>
