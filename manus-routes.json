@@ -1,5 +1,9 @@
 {
   "routes": [
-    { "path": "/", "title": "FRAGE DES LEBENS" }
+    { "path": "/", "title": "FRAGE DES LEBENS" },
+    { "path": "/questions", "title": "Alle Fragen — FRAGE DES LEBENS" },
+    { "path": "/archive", "title": "Ergebnisarchiv — FRAGE DES LEBENS" },
+    { "path": "/results/:id", "title": "Ergebnis — FRAGE DES LEBENS" },
+    { "path": "/legal.html", "title": "Rechtliches — FRAGE DES LEBENS" }
   ]
 }

@@ -1,52 +1,28 @@
-# FRAGE DES LEBENS — Anforderungen
+# FRAGE DES LEBENS — Produktanforderungen v2
 
-## Ziel
-Eine moderne, minimalistische, lokal ausführbare Frontend-Demo für eine öffentliche Plattform mit genau einer aktiven Alltagsfrage und zwei Antwortmöglichkeiten.
+## Produktziel
+FRAGE DES LEBENS ist eine eigenständige Online-Plattform für eine aktive Alltagsfrage, echte Benutzerkonten, sichere Abstimmungen, ein dauerhaftes Ergebnisarchiv und moderierte Frageeinreichungen. Das bestehende Editorial-Blue-Design bleibt die Grundlage.
 
-## Startseite
-- Sichtbarer Schriftzug „FRAGE DES LEBENS“.
-- Eine aktive Startfrage: „Nutella mit oder ohne Butter?“.
-- Genau zwei deutlich erkennbare Antworten.
-- Abstimmen ohne Registrierung.
-- Gesamtstimmen, Fortschritt bis 1.000 und Restzeit sichtbar.
-- Keine Prozentverteilung und keine Einzelresultate während der laufenden Runde.
-- Mehrfachabstimmung im Browser pro Frage verhindern.
-- Bestätigung nach erfolgreicher Abstimmung.
+## Startseite und Navigation
+Die Startseite zeigt genau eine aktive Frage, zwei Antwortmöglichkeiten, Gesamtstimmen, Fortschritt bis 1.000 und Restzeit. Während eine Frage aktiv ist, werden keine Prozentwerte oder Einzelresultate gezeigt. Das Hauptmenü oben links führt zu Startseite, Ergebnisarchiv, Frage einreichen, Benutzerkonto, FAQ und Rechtlichem. Der Einreichungsaufruf bleibt zweimal auf der Startseite sichtbar.
 
-## Fragerotation
-- Frage endet bei 1.000 gültigen Stimmen oder nach 72 Stunden.
-- Demo-Timer läuft über `Date.now()` und wird durch LocalStorage-Zustand wiederhergestellt.
-- Nach Ablauf bzw. bei Erreichen des Limits wird die nächste Demo-Warteschlangenfrage aktiv.
-- Wenn keine Frage wartet, bleibt die aktuelle Frage bestehen.
-- Die produktive Zeitsteuerung muss später serverseitig umgesetzt werden.
+Die Startseite zeigt ausschließlich die drei neuesten abgeschlossenen Fragen als kompakte Ergebnisvorschau. Das vollständige Archiv ist eine getrennte Ansicht mit Suche, Filter und paginationartigem „Mehr laden“.
 
-## Eigene Fragen
-- Einreichungsdialog mit Frage und genau zwei Antworttexten.
-- Demo-Konto vor Einreichung.
-- Vorschau und Grundentgelt von 1 € sichtbar.
-- Keine echte Zahlung; Hinweis wird explizit angezeigt.
-- Frage wird lokal mit Status `queued`, Einreichendem und Startgebot von 1 € gespeichert.
+## Konten und Abstimmungen
+Firebase Authentication verwaltet E-Mail-/Passwort-Konten, Sitzungen, E-Mail-Verifizierung, Passwort-Reset, Abmeldung und die serverseitige Kontolöschung eigener privater Daten. Eine Stimme ist an eine authentifizierte UID gebunden und wird pro Frage über die eindeutige ID `uid_questionId` geschützt. Die Client-App ändert keine Ergebniszähler direkt; eine Callable Cloud Function validiert und speichert die Stimme in einer Firestore-Transaktion.
 
-## Priorisierung
-- Demo-Warteschlange nach Gebot absteigend.
-- Bei identischem Gebot nach älterem Einreichungszeitpunkt.
-- Gebotserhöhung um 0,50 € für eigene Fragen.
-- Keine automatische Erstattung oder echte Zahlungslogik.
+Eine Frage bleibt bis 1.000 gültigen Stimmen oder 72 Stunden aktiv. Die serverseitige Rotation aktiviert anschließend die nächste freigegebene Frage nach Prioritätsgebot und Einreichungszeit. Die Browser-Uhr ist nur Anzeige, niemals Geschäftslogik.
 
-## Benutzer- und Admin-Demo
-- Lokales Anmelden/Registrieren mit Demo-Hinweis.
-- Benutzerbereich: eigene Fragen, Warteschlangenposition, Gebot, Gebot erhöhen.
-- Admin-Dashboard: aktuelle Frage, Abstimmungszahl, Warteschlange, Frage beenden, Demo-Frage hinzufügen.
-- Alle simulierten Funktionen sind als Demo gekennzeichnet.
+## Ergebnisarchiv und Teilen
+Abgeschlossene Fragen werden dauerhaft als `completed` gespeichert und nach `endedAt` absteigend gelesen. Jede Frage erhält eine stabile öffentliche Dokument-ID und Ergebnisroute. Ergebnisse zeigen Antworten, Prozentverteilung, absolute Stimmen, Gesamtzahl, Abschlussdatum und Balkendiagramme. Teilen verwendet Native Share, falls verfügbar, ansonsten wird der permanente Link kopiert. Open-Graph-Grundmetadaten sind im Dokument vorhanden; bei einer späteren SSR-/Edge-Auslieferung sollen titel- und fragebezogene Metadaten pro Ergebnis ergänzt werden.
 
-## Inhalte
-- So-funktioniert’s-Sektion.
-- FAQ mit sechs geforderten Fragen.
-- Über uns, Kontakt, Impressum, Datenschutz als Dialoge.
-- Keine kaputten Links; E-Mail-Link ist bewusst ein lokaler `mailto:`-Aufruf.
+## Einreichung, Moderation und Priorisierung
+Einreichungen werden als private Firestore-Dokumente mit Nutzer-UID und zunächst `payment_pending` gespeichert. Erst nach verifizierter Stripe-Zahlung und signaturgeprüftem Webhook wechselt der Status zu `submitted`. Ohne Stripe-Konfiguration darf keine Erfolgsmeldung und keine Speicherung als bezahlt erfolgen. Moderatoren arbeiten mit serverseitig vergebenen Firebase-Custom-Claims. Nutzer sehen ausschließlich ihre eigenen Einreichungen und Statusinformationen.
 
-## Technische Grenzen der ersten Version
-- Nur HTML, CSS und JavaScript; keine kostenpflichtigen Abhängigkeiten.
-- Datenhaltung ausschließlich im LocalStorage.
-- Keine echte Authentifizierung, Zahlung, Backend-API oder verbindliche Abstimmung.
-- Spätere Zielarchitektur: Supabase, Stripe, Cloudflare Workers und Cloudflare Pages/Vercel.
+Gebote und Zahlungen werden getrennt als unveränderliche Transaktionsdaten gespeichert. Ein Stripe-Webhook bestätigt Zahlungen serverseitig. Erstattungen und Überbietungsregeln bleiben offen, bis sie wirtschaftlich und rechtlich freigegeben sind.
+
+## Recht und Betrieb
+Impressum, Datenschutzerklärung, AGB, Widerruf, Preisangaben, Nutzungs-/Moderationsregeln und Kontaktprozesse müssen mit echten Betreiberangaben ergänzt und rechtlich geprüft werden. Platzhalter werden nicht als echte Daten ausgegeben. Eine Launch-Checkliste liegt unter `legal/LAUNCH-CHECKLIST.md`.
+
+## Technische Ausbaustufen
+Bereits vorbereitet sind Firebase-Konfiguration, Firestore Rules, Indizes, Hosting-Konfiguration und Cloud Functions. Noch einzurichten sind ein Firebase-Projekt, `firebase-config.js`, Auth-Provider, Firestore, Admin-Custom-Claims, App Check, Emulator-Tests, Functions-Deployment, Stripe und ein rechtlich geprüfter Launch. Ohne diese externen Konfigurationen bleibt die Website bewusst im Einrichtungszustand und verwendet keine Demo-Daten.

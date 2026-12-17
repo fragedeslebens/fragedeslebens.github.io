@@ -4,26 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="FRAGE DES LEBENS — die öffentliche Abstimmung über die kleinen Fragen, die alle kennen." />
+  <meta property="og:title" content="FRAGE DES LEBENS" />
+  <meta property="og:description" content="Eine Frage. Zwei Seiten. Deine Stimme zählt." />
+  <meta property="og:url" content="" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <link rel="icon" href="public/frage-des-lebens-icon.png" />
   <title>FRAGE DES LEBENS — Die tägliche Abstimmung</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="site-shell">
     <header class="site-header">
+      <button class="menu-button" type="button" id="menu-button" aria-label="Navigation öffnen" aria-expanded="false"><span></span><span></span></button>
       <a class="brand" href="#top" aria-label="FRAGE DES LEBENS Startseite">
         <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
         <span class="brand-wordmark">FRAGE <em>DES</em> LEBENS</span>
       </a>
       <nav class="main-nav" aria-label="Hauptnavigation">
-        <a href="#how-it-works">So funktioniert's</a>
-        <a href="#queue">Warteschlange</a>
-        <button class="text-button" type="button" data-open="faq-modal">FAQ</button>
+        <a href="#top" data-route="home">Startseite</a>
+        <a href="#all-questions-page" data-route="all-questions">Alle Fragen</a>
+        <a href="#archive-page" data-route="archive">Ergebnisse / Archiv</a>
+        <button class="text-button" type="button" data-open="faq-modal">Hilfe / FAQ</button>
       </nav>
       <button class="account-button" id="account-button" type="button" data-open="account-modal">
         <span class="account-dot" aria-hidden="true"></span>
         <span id="account-label">KONTO</span>
       </button>
     </header>
+    <aside class="menu-drawer" id="menu-drawer" aria-hidden="true">
+      <p class="eyebrow">NAVIGATION</p>
+      <a href="#top" data-route="home">Startseite <span>↗</span></a>
+      <a href="#all-questions-page" data-route="all-questions">Alle Fragen <span>↗</span></a>
+      <a href="#archive-page" data-route="archive">Ergebnisse / Archiv <span>↗</span></a>
+      <a href="#submit-question" data-open="submit-modal">Eigene Frage einreichen <span>↗</span></a>
+      <button type="button" data-open="account-modal">Benutzerkonto <span>↗</span></button>
+      <button type="button" data-open="faq-modal">Hilfe / FAQ <span>↗</span></button>
+      <a href="legal.html" target="_self">Rechtliches <span>↗</span></a>
+    </aside>
 
     <main id="top">
       <section class="hero-section" aria-labelledby="question-heading">
@@ -34,20 +52,20 @@
         <div class="hero-content">
           <div class="eyebrow-row">
             <p class="eyebrow"><span class="live-dot"></span>JETZT AKTIV</p>
-            <p class="demo-label">DEMO-MODUS</p>
+            <p class="demo-label" id="runtime-badge">LIVE-DATEN</p>
           </div>
           <p class="question-kicker" id="question-kicker">DIE FRAGE DES TAGES</p>
-          <h1 id="question-heading">Nutella mit oder ohne Butter?</h1>
+          <h1 id="question-heading">Noch keine aktive Frage.</h1>
           <p class="question-note">Eine Frage. Zwei Seiten. Deine Stimme zählt.</p>
           <div class="answer-grid" role="group" aria-label="Antwortmöglichkeiten">
             <button class="answer-button answer-primary" type="button" data-answer="with" id="answer-with">
               <span class="answer-index">01</span>
-              <span class="answer-label">MIT BUTTER</span>
+            <span class="answer-label">NICHT VERFÜGBAR</span>
               <span class="answer-arrow" aria-hidden="true">↗</span>
             </button>
             <button class="answer-button answer-secondary" type="button" data-answer="without" id="answer-without">
               <span class="answer-index">02</span>
-              <span class="answer-label">OHNE BUTTER</span>
+            <span class="answer-label">NICHT VERFÜGBAR</span>
               <span class="answer-arrow" aria-hidden="true">↗</span>
             </button>
           </div>
@@ -58,23 +76,23 @@
           <div class="stats-row">
             <div class="stat-block">
               <span class="stat-label">STIMMEN GESAMT</span>
-              <strong class="stat-value" id="total-votes">842</strong>
+              <strong class="stat-value" id="total-votes">—</strong>
             </div>
             <div class="stat-block stat-progress">
-              <div class="stat-label-line"><span class="stat-label">FORTSCHRITT</span><strong id="progress-percent">84,2 %</strong></div>
+              <div class="stat-label-line"><span class="stat-label">FORTSCHRITT</span><strong id="progress-percent">—</strong></div>
               <div class="progress-track" aria-label="Fortschritt bis 1.000 Stimmen"><span id="progress-bar"></span></div>
               <span class="progress-caption">Ziel: 1.000 Stimmen</span>
             </div>
             <div class="stat-block stat-time">
               <span class="stat-label">VERBLEIBEND</span>
-              <strong class="stat-value timer" id="countdown">58:42:17</strong>
+              <strong class="stat-value timer" id="countdown">--:--:--</strong>
               <span class="progress-caption">oder bis 1.000 Stimmen</span>
             </div>
           </div>
         </div>
         <div class="hero-side-note">
           <span class="side-note-line"></span>
-          <span>ÖFFENTLICH<br />&amp; OHNE KONTO</span>
+          <span>MIT KONTO<br />&amp; SICHER</span>
         </div>
       </section>
 
@@ -88,7 +106,7 @@
           <button class="outline-button" type="button" data-open="submit-modal">
             <span>EIGENE FRAGE EINREICHEN</span><span class="button-arrow">↗</span>
           </button>
-          <small>Einreichung ab 1 € · DEMO, keine echte Zahlung</small>
+          <small>Einreichung ab 1 € · Zahlung über Stripe</small>
         </div>
       </section>
 
@@ -114,18 +132,43 @@
           <article class="principle-item">
             <span class="principle-number">03</span>
             <h3>Deine Frage im Rampenlicht</h3>
-            <p>Mit einem Konto und 1 € Grundentgelt kommt deine Frage in die Warteschlange.</p>
+            <p>Mit einem Konto und 1 € Grundentgelt sowie bestätigter Zahlung kommt deine Frage in die Moderationswarteschlange.</p>
           </article>
         </div>
       </section>
 
-      <section class="queue-section" id="queue" aria-labelledby="queue-heading">
+      <section class="queue-section recent-results-section" id="recent-results" aria-labelledby="recent-heading">
         <div class="queue-intro">
-          <p class="eyebrow">ALS NÄCHSTES</p>
-          <h2 id="queue-heading">Die Warteschlange</h2>
-          <p>Priorität entsteht durch das höchste Gebot. In dieser Demo kannst du deine eigenen Fragen später nach oben setzen.</p>
+          <p class="eyebrow">ZULETZT ABGESCHLOSSEN</p>
+          <h2 id="recent-heading">Ergebnisse, die<br /><em>im Kopf bleiben.</em></h2>
+          <p>Die drei neuesten Fragen aus dem Archiv — mit vollständiger Auswertung und dauerhaftem Link.</p>
+          <a class="text-link" href="#archive-page" data-route="archive">Alle Ergebnisse ansehen <span>↗</span></a>
         </div>
-        <div class="queue-list" id="queue-list" aria-live="polite"></div>
+        <div class="queue-list" id="recent-results-list" aria-live="polite"></div>
+      </section>
+
+      <section class="all-questions-page" id="all-questions-page" hidden aria-labelledby="all-questions-heading">
+        <div class="section-heading-row">
+          <div><p class="eyebrow">ÖFFENTLICHE FRAGEN</p><h2 id="all-questions-heading">Alle<br /><em>Fragen.</em></h2></div>
+          <span class="section-index">FRAGEN / 01</span>
+        </div>
+        <p class="page-lead">Die aktuelle Frage und die zuletzt veröffentlichten Runden — ohne versteckte Entwürfe oder private Einreichungen.</p>
+        <div class="question-list" id="all-questions-list" aria-live="polite"></div>
+      </section>
+
+      <section class="archive-page" id="archive-page" hidden aria-labelledby="archive-heading">
+        <div class="section-heading-row">
+          <div><p class="eyebrow">ARCHIV</p><h2 id="archive-heading">Alle<br /><em>Ergebnisse.</em></h2></div>
+          <span class="section-index">ARCHIV / 01</span>
+        </div>
+        <div class="archive-tools"><label class="search-field"><span>⌕</span><input id="archive-search" type="search" placeholder="Fragen durchsuchen …" /></label><select id="archive-filter" aria-label="Archiv filtern"><option value="all">Alle Kategorien</option><option value="food">Essen &amp; Trinken</option><option value="everyday">Alltag</option><option value="culture">Kultur</option></select></div>
+        <div class="archive-list" id="archive-list"></div>
+        <button class="outline-button archive-more" id="archive-more" type="button">MEHR ERGEBNISSE LADEN <span>↓</span></button>
+      </section>
+
+      <section class="result-page" id="result-page" hidden aria-labelledby="result-heading">
+        <button class="back-link" type="button" data-route="archive">← ZURÜCK ZUM ARCHIV</button>
+        <div id="result-content"></div>
       </section>
 
       <section class="closing-section">
@@ -141,10 +184,12 @@
         <button type="button" data-open="faq-modal">FAQ</button>
         <button type="button" data-open="about-modal">Über uns</button>
         <button type="button" data-open="contact-modal">Kontakt</button>
-        <button type="button" data-open="legal-modal">Impressum</button>
-        <button type="button" data-open="privacy-modal">Datenschutz</button>
+        <a href="legal.html#impressum">Impressum</a>
+        <a href="legal.html#datenschutz">Datenschutz</a>
+        <a href="legal.html#agb">AGB</a>
+        <a href="legal.html#widerruf">Widerruf</a>
       </div>
-      <p class="footer-demo">FRONTEND-DEMO · KEINE ECHTEN ZAHLUNGEN</p>
+      <p class="footer-demo">FRAGE DES LEBENS · SICHERE PLATTFORM</p>
     </footer>
   </div>
 
@@ -152,14 +197,14 @@
     <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
       <button class="modal-close" type="button" data-close="submit-modal" aria-label="Fenster schließen">×</button>
       <div class="modal-header">
-        <p class="eyebrow">DEMO-EINREICHUNG</p>
+        <p class="eyebrow">FRAGE EINREICHEN</p>
         <h2 id="submit-modal-title">Deine Frage<br /><em>für alle.</em></h2>
         <p class="modal-intro">Eine gute Frage ist kurz, klar und bringt Menschen sofort auf eine Seite.</p>
       </div>
       <div id="submit-login-note" class="inline-note" hidden>
         <strong>Ein Konto ist für Einreichungen nötig.</strong>
-        <span>Abstimmen geht weiterhin ohne Konto.</span>
-        <button class="link-button" type="button" data-open="account-modal" data-close-current="submit-modal">Jetzt Demo-Konto öffnen →</button>
+          <span>Zum Abstimmen und Einreichen brauchst du ein Konto.</span>
+        <button class="link-button" type="button" data-open="account-modal" data-close-current="submit-modal">Jetzt Konto öffnen →</button>
       </div>
       <form id="submit-form" class="question-form">
         <label for="new-question">Deine Frage</label>
@@ -174,8 +219,8 @@
           <div><span id="preview-a">ANTWORT 01</span><span id="preview-b">ANTWORT 02</span></div>
         </div>
         <div class="price-line"><span>Grundentgelt</span><strong>1,00 €</strong></div>
-        <p class="form-disclaimer">Demo-Modus: Es wird keine Zahlung ausgelöst. Deine Frage wird lokal in die Warteschlange aufgenommen.</p>
-        <button class="solid-button full-width" type="submit">FRAGE IN DEMO EINREIHEN <span>↗</span></button>
+        <p class="form-disclaimer">Die Einreichung wird nach der Stripe-Einrichtung sicher bezahlt und anschließend moderiert.</p>
+        <button class="solid-button full-width" type="submit">FRAGE EINREICHEN <span>↗</span></button>
       </form>
     </section>
   </div>
@@ -184,9 +229,9 @@
     <section class="modal modal-account" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
       <button class="modal-close" type="button" data-close="account-modal" aria-label="Fenster schließen">×</button>
       <div class="modal-header">
-        <p class="eyebrow">DEMO-KONTO</p>
+        <p class="eyebrow">BENUTZERKONTO</p>
         <h2 id="account-modal-title">Dein Bereich.</h2>
-        <p class="modal-intro">Ein lokales Demo-Konto, damit du Fragen einreichen und Gebote testen kannst.</p>
+        <p class="modal-intro">Sicher anmelden, abstimmen, Fragen einreichen und Ergebnisse speichern.</p>
       </div>
       <div id="auth-view">
         <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-mode="login">ANMELDEN</button><button class="auth-tab" type="button" data-auth-mode="register">REGISTRIEREN</button></div>
@@ -195,16 +240,19 @@
           <input id="auth-name" type="text" placeholder="Dein Name" required />
           <label for="auth-email">E-Mail</label>
           <input id="auth-email" type="email" placeholder="du@beispiel.de" required />
-          <p class="form-disclaimer">Nur Demo: Die Daten bleiben in deinem Browser und werden nicht übertragen.</p>
-          <button class="solid-button full-width" type="submit" id="auth-submit">DEMO-ANMELDUNG <span>↗</span></button>
+          <label for="auth-password">Passwort</label>
+          <input id="auth-password" type="password" minlength="8" placeholder="Mindestens 8 Zeichen" required />
+          <button class="link-button" type="button" id="password-reset">Passwort zurücksetzen</button>
+          <p class="form-disclaimer" id="auth-config-note">Die Anmeldung wird über Firebase Authentication geschützt.</p>
+          <button class="solid-button full-width" type="submit" id="auth-submit">ANMELDEN <span>↗</span></button>
         </form>
       </div>
       <div id="account-view" hidden>
-        <div class="account-summary"><span class="avatar">JK</span><div><strong id="account-name">Demo Nutzer</strong><span id="account-email">demo@frage-des-lebens.de</span></div><span class="demo-chip">DEMO</span></div>
+        <div class="account-summary"><span class="avatar">JK</span><div><strong id="account-name">Mitglied</strong><span id="account-email"></span></div><span class="demo-chip">KONTO</span></div>
         <div class="account-tabs"><button class="account-tab active" type="button" data-account-view="user">MEINE FRAGEN</button><button class="account-tab" type="button" data-account-view="admin">ADMIN-DASHBOARD</button></div>
         <div id="user-dashboard" class="dashboard-content"></div>
         <div id="admin-dashboard" class="dashboard-content" hidden></div>
-        <button class="link-button logout-button" id="logout-button" type="button">Demo-Konto abmelden</button>
+        <div class="account-actions"><button class="link-button" id="verify-email-button" type="button">Verifizierungsmail senden</button><button class="link-button logout-button" id="logout-button" type="button">Abmelden</button><button class="link-button danger-link" id="delete-account-button" type="button">Konto löschen</button></div>
       </div>
     </section>
   </div>
@@ -214,22 +262,30 @@
       <button class="modal-close" type="button" data-close="faq-modal" aria-label="Fenster schließen">×</button>
       <p class="eyebrow">KURZ ERKLÄRT</p><h2 id="faq-title">FAQ</h2>
       <div class="faq-list">
-        <details open><summary>Wie funktioniert die Abstimmung?</summary><p>Auf der Startseite gibt es immer genau eine aktive Frage. Klicke auf eine der zwei Antworten — ohne Registrierung. Das Ergebnis bleibt bis zum Ende der Runde verborgen.</p></details>
+        <details open><summary>Wie funktioniert die Abstimmung?</summary><p>Auf der Startseite gibt es immer genau eine aktive Frage. Melde dich an und klicke auf eine der zwei Antworten. Das Ergebnis bleibt bis zum Ende der Runde verborgen.</p></details>
         <details><summary>Wie lange bleibt eine Frage aktiv?</summary><p>Bis 1.000 gültige Stimmen erreicht sind oder maximal 72 Stunden vergangen sind. Was zuerst eintritt, beendet die Runde.</p></details>
-        <details><summary>Wann wird die nächste Frage veröffentlicht?</summary><p>Direkt nach dem Ende der aktuellen Runde. In der Demo übernimmt die nächste Frage aus der Warteschlange automatisch.</p></details>
-        <details><summary>Wie kann ich eine eigene Frage einreichen?</summary><p>Erstelle ein Demo-Konto, formuliere deine Frage mit genau zwei Antworten und reiche sie für 1 € Grundentgelt ein. In dieser Version wird nichts abgebucht.</p></details>
-        <details><summary>Wie funktioniert die Priorisierung?</summary><p>Jede Frage startet mit 1 €. Das höchste Gebot steht oben. Erhöhungen sind ab 0,50 € möglich. In dieser Demo werden Gebote nur lokal simuliert.</p></details>
-        <details><summary>Kann ich ohne Konto abstimmen?</summary><p>Ja. Abstimmen ist öffentlich und ohne Konto möglich. Ein Konto brauchst du erst, wenn du selbst eine Frage einreichen möchtest.</p></details>
+        <details><summary>Wann wird die nächste Frage veröffentlicht?</summary><p>Direkt nach dem Ende der aktuellen Runde übernimmt die serverseitige Rotation die nächste freigegebene Frage aus der Warteschlange.</p></details>
+        <details><summary>Wie kann ich eine eigene Frage einreichen?</summary><p>Erstelle ein Konto, formuliere deine Frage mit genau zwei Antworten und reiche sie für 1 € Grundentgelt ein. Die Zahlung wird serverseitig über Stripe bestätigt.</p></details>
+        <details><summary>Wie funktioniert die Priorisierung?</summary><p>Jede Frage startet mit 1 €. Das höchste Gebot steht oben. Erhöhungen sind ab 0,50 € möglich. Gebote werden serverseitig gespeichert und bestätigt.</p></details>
+        <details><summary>Kann ich ohne Konto abstimmen?</summary><p>Nein. Für sichere, eindeutige Stimmen ist ein Konto erforderlich. Deine Profilangaben werden trotzdem nicht im öffentlichen Ergebnis angezeigt.</p></details>
       </div>
     </section>
   </div>
 
-  <div class="modal-backdrop" id="about-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="about-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">DIE IDEE</p><h2>Über uns</h2><p class="large-copy">FRAGE DES LEBENS macht aus kleinen Alltagsfragen einen gemeinsamen Moment. Keine endlosen Feeds, keine Likes — nur eine Frage, zwei Antworten und eine Community, die entscheidet.</p><p class="form-disclaimer">Diese Website ist eine lokal ausführbare Frontend-Demo. Backend, echte Konten und Zahlungen sind noch nicht verbunden.</p></section></div>
-  <div class="modal-backdrop" id="contact-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="contact-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">HALLO SAGEN</p><h2>Kontakt</h2><p class="large-copy">Du hast Feedback, eine Frage oder eine besonders gute Frage? Schreib uns in der späteren Produktversion über den Kontaktbereich.</p><a class="outline-button full-width" href="mailto:hallo@frage-des-lebens.de">E-MAIL ÖFFNEN <span>↗</span></a></section></div>
-  <div class="modal-backdrop" id="legal-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="legal-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHES</p><h2>Impressum</h2><p class="large-copy">FRAGE DES LEBENS<br />Frontend-Demo ohne Betreiberbetrieb.<br /><br />Verantwortlich für diese Demo: Jabo Kra</p><p class="form-disclaimer">Vor einer öffentlichen Veröffentlichung müssen vollständige Anbieterangaben ergänzt werden.</p></section></div>
-  <div class="modal-backdrop" id="privacy-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="privacy-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHES</p><h2>Datenschutz</h2><p class="large-copy">Diese Demo speichert Abstimmungen, Fragen und Demo-Kontodaten ausschließlich im LocalStorage deines Browsers. Es findet keine Übertragung an einen Server statt.</p><p class="form-disclaimer">Für einen späteren Echtbetrieb muss eine vollständige Datenschutzerklärung ergänzt und die serverseitige Datenverarbeitung dokumentiert werden.</p></section></div>
+  <div class="modal-backdrop" id="about-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="about-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">DIE IDEE</p><h2>Über uns</h2><p class="large-copy">FRAGE DES LEBENS macht aus kleinen Alltagsfragen einen gemeinsamen Moment. Keine endlosen Feeds, keine Likes — nur eine Frage, zwei Antworten und eine Community, die entscheidet.</p><p class="form-disclaimer">Diese Seite gehört zur Produktgrundlage. Firebase, Stripe und rechtliche Betreiberangaben müssen vor dem öffentlichen Start eingerichtet und geprüft werden.</p></section></div>
+  <div class="modal-backdrop" id="contact-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="contact-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">HALLO SAGEN</p><h2>Kontakt</h2><p class="large-copy">Du hast Feedback, eine Frage oder eine besonders gute Frage? Der Kontaktweg wird vor dem öffentlichen Start ergänzt.</p><p class="form-disclaimer">[PLATZHALTER: Verantwortliche Kontaktadresse und Supportweg ergänzen.]</p></section></div>
+  <div class="modal-backdrop" id="legal-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="legal-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHES</p><h2>Impressum</h2><p class="large-copy">FRAGE DES LEBENS<br />Betreiberangaben werden vor Veröffentlichung ergänzt.<br /><br />Verantwortlich: [PLATZHALTER: Betreiberangaben ergänzen]</p><p class="form-disclaimer">Vor einer öffentlichen Veröffentlichung müssen vollständige Anbieterangaben ergänzt werden.</p></section></div>
+  <div class="modal-backdrop" id="privacy-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="privacy-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">COOKIE-EINSTELLUNGEN</p><h2>Notwendig.</h2><p class="large-copy">Aktuell werden keine Marketing- oder Analyse-Cookies eingesetzt. Firebase Auth nutzt die für Konto und Sitzung erforderlichen Browser-Speicher. Eine vollständige Datenschutzinformation mit allen Dienstleistern steht als rechtlicher Entwurf bereit.</p><p class="form-disclaimer">Details und Platzhalter: <a href="legal.html#datenschutz">Datenschutz aufrufen</a>.</p></section></div>
+
+  <div class="modal-backdrop" id="terms-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="terms-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHER ENTWURF</p><h2>AGB</h2><p class="large-copy">Die Nutzungsbedingungen für Abstimmungen, Konten, Einreichungen, Moderation und kostenpflichtige Priorisierungen werden vor dem öffentlichen Start ergänzt.</p><p class="form-disclaimer">[PLATZHALTER: Betreiber, Preise, Vertragsschluss, Kündigung, Haftung und anwendbares Recht rechtlich prüfen.]</p></section></div>
+  <div class="modal-backdrop" id="withdrawal-modal" hidden><section class="modal info-modal" role="dialog" aria-modal="true"><button class="modal-close" type="button" data-close="withdrawal-modal" aria-label="Fenster schließen">×</button><p class="eyebrow">RECHTLICHER ENTWURF</p><h2>Widerruf</h2><p class="large-copy">Für kostenpflichtige Einreichungen und Priorisierungen werden Widerrufsbelehrung und Widerrufsformular nach Prüfung des konkreten Geschäftsmodells ergänzt.</p><p class="form-disclaimer">[PLATZHALTER: Fristen, Ausnahmen, Musterformular und Zahlungsabwicklung rechtlich prüfen.]</p></section></div>
+
+  <div class="cookie-banner" id="cookie-banner" hidden role="region" aria-label="Cookie-Hinweis">
+    <div><p class="eyebrow">DATENSCHUTZ</p><strong>Nur notwendige Speicher.</strong><p>Für Abstimmung, Konto und Sicherheit sind notwendige Browser-Speicher aktiv. Optionale Tracker werden derzeit nicht eingesetzt.</p></div>
+    <div class="cookie-actions"><button class="outline-button" type="button" id="cookie-settings">DETAILS</button><button class="solid-button" type="button" id="cookie-dismiss">VERSTANDEN</button></div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

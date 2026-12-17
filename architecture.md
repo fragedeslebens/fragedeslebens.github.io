@@ -1,69 +1,32 @@
-# FRAGE DES LEBENS — Architektur & Design
+# FRAGE DES LEBENS — Architektur & Design v3
 
-## Produkt
-FRAGE DES LEBENS ist eine dependency-freie Frontend-Demo für eine öffentliche Abstimmungsplattform. Es gibt genau eine aktive Frage, zwei Antworten und keine Ergebnisverteilung während der laufenden Runde. Demo-Zustand wird in `localStorage` gehalten; ein späteres Backend kann die Domänen getrennt übernehmen.
+## Visuelle Leitplanken
+Die bestehende Editorial-Blue-Ästhetik bleibt die Leitplanke: tiefes Marineblau, elektrisches Blau, Off-White, klare Linien, große Frage-Typografie, asymmetrische Seitenmarken und viel Weißraum. Neue Bereiche verwenden dieselben Komponenten; Archiv, Fragenliste, Konto und Rechtliches sind Ergänzungen, kein Redesign.
 
-## Designentscheidung
-Drei mögliche Stilrichtungen:
+## Frontend
+`index.html` ist eine semantische, statische Shell mit hash-/query-basierten Ansichten für Startseite, Alle Fragen, Archiv und Ergebnisdetail. `legal.html` ist eine eigenständige, mobile rechtliche Entwurfsseite. `style.css` hält die vorhandenen Layoutregeln und ergänzt nur benötigte Produktkomponenten. `script.js` lädt Firebase-Web-SDKs als ESM-Module erst bei gültiger Konfiguration.
 
-1. **Editorial Blue / präzise Zeitungsseite** — 0,07 Wahrscheinlichkeit.
-2. **Soft Civic / freundliche Community-App** — 0,05 Wahrscheinlichkeit.
-3. **Swiss Signal / plakative Abstimmungsmarke** — 0,04 Wahrscheinlichkeit.
+Ohne Firebase-Konfiguration zeigt die Website ausdrücklich den Einrichtungszustand und erzeugt weder Demo-Fragen noch lokale Stimmen, Zahlungen oder Erfolgsmeldungen. Die Startseite rendert höchstens die drei zuletzt geladenen abgeschlossenen Ergebnisse; das vollständige Archiv nutzt Firestore-Pagination. Die Suche filtert die bereits geladenen Seiten und bleibt damit ohne externe Suchmaschine kostengünstig.
 
-Gewählt: **Editorial Blue / präzise Zeitungsseite**.
+## Firebase-Datenmodell
 
-### Design Movement
-Eine zeitgenössische, schweizerisch-editoriale Webästhetik: klare Linien, große typografische Frage, sachliche Datenpunkte und bewusst gesetzte blaue Signalfarbe.
+- `users/{uid}`: nicht sensible Profilmetadaten, getrennt von Firebase Auth.
+- `questions/{questionId}`: Text, zwei Antworten, Kategorie, Status, Sichtbarkeit, Zeitpunkte, `totalVotes`, `answerCounts`, Prioritätsgebot und Referenzen.
+- `votes/{uid_questionId}`: unveränderliche Stimme mit UID, Frage, Antwort und Zeitstempel.
+- `results/{questionId}`: servergepflegte Aggregation; Firestore-Lesen erst nach Abschluss.
+- `submissions/{submissionId}`: private Einreichung mit Owner, Zahlungsstatus, Moderationsstatus und Ergebnisreferenz.
+- `queue/{questionId}`: serverseitige Warteschlangenposition, nur für Admins lesbar.
+- `bids/{bidId}`: unveränderliche, später payment-backed Priorisierungsvorgänge.
+- `payments/{paymentId}`: serverbestätigte Stripe-Transaktion.
+- `adminLogs/{logId}`: unveränderliches serverseitiges Moderationsprotokoll.
 
-### Core Principles
-- Die aktive Frage ist das visuelle und inhaltliche Zentrum.
-- Wenige, hochkontrastige Elemente statt Dashboard-Überladung.
-- Typografische Hierarchie ersetzt dekorative Bilder.
-- Demo-Funktionen sind sichtbar, ehrlich und nicht als echte Zahlungen oder Konten dargestellt.
+## Serverseitige Geschäftslogik
+`functions/index.js` enthält `castVote`, `moderateSubmission` und die geplante `rotateQuestions`. Stimmen werden in einer Firestore-Transaktion über die ID `uid_questionId` dedupliziert; der Client schreibt keine Zähler. Bei 1.000 Stimmen oder nach 72 Stunden wird eine Runde abgeschlossen. Die Rotation aktiviert die nächste freigegebene Frage nach Prioritätsgebot und Einreichungsdatum.
 
-### Color Philosophy
-Tiefes Marineblau gibt der Plattform Vertrauen und Ruhe; ein klares elektrisches Blau markiert Aktion, Aktivität und Fortschritt. Warmes Off-White verhindert sterile Härte, während blasse Blauflächen nur für Zustände und Hinweise eingesetzt werden.
+`functions/stripe.js` erstellt eine private Zahlungsausstehende Einreichung, erzeugt die Stripe-Checkout-Session und markiert sie ausschließlich über den signaturgeprüften Webhook als `submitted`. Webhook- und Zahlungsupdates sind idempotent. Ohne Stripe-Secrets bleibt die Funktion nicht verfügbar; der Browser simuliert keinen Erfolg.
 
-### Layout Paradigm
-Ein asymmetrischer Editorial-Aufbau: links eine vertikale Seitenmarke, in der Mitte die Frage, rechts nur eine dezente Randnotiz. Sektionen brechen dieses Raster bewusst mit horizontalen Teilern und großzügigem Weißraum.
+## Sicherheit
+Firestore Rules trennen öffentliche veröffentlichte Fragen, private Einreichungen, Kontodaten, Stimmen, Zahlungsdaten und Admin-Daten. Admin-Aktionen erfordern einen serverseitig ausgestellten Firebase-Custom-Claim `admin`. Stimmen, Zahlungen und Logs können von normalen Nutzern weder erstellt noch geändert werden. Für den Betrieb zusätzlich erforderlich: App Check, Emulator-Rules-Tests, Rate-Limits, Abuse-Monitoring und ein sicherer Claim-Prozess.
 
-### Signature Elements
-1. Der kleine, gedrehte quadratische Markenstempel.
-2. Die vertikale No.-Markierung neben der Hauptfrage.
-3. Blaue 1px-Linien als wiederkehrende Abstimmungs-/Redaktionssignale.
-
-### Interaction Philosophy
-Interaktionen sind unmittelbar und ruhig: Buttons verschieben sich nur leicht, Zustände werden per klarer Bestätigung mitgeteilt, Ergebnisse bleiben während der Abstimmung verborgen. Modals halten Nebenprozesse vom Kern der Abstimmung fern.
-
-### Animation
-Kurze Einblendung beim Öffnen von Dialogen, leichte Translation bei Hover und eine sanfte Veränderung des Fortschrittsbalkens. Keine dauerhafte Bewegung, keine dekorativen Loops.
-
-### Typography System
-System-Sans für Navigation, Meta-Informationen und Formulare. Eine enge, fette Display-Systemschrift für Fragen und Headlines. Groß-/Kleinschreibung dient als Informationshierarchie: uppercase für Labels, Satzfall für Inhalte.
-
-### Brand Essence
-Die Plattform für Menschen, die aus kleinen Alltagsfragen einen gemeinsamen Moment machen wollen. Persönlichkeit: direkt, neugierig, eigenständig.
-
-### Brand Voice
-Kurze, klare, leicht pointierte Texte.
-- „Eine Frage. Zwei Seiten. Deine Stimme zählt.“
-- „Kleine Fragen. Große Diskussionen.“
-
-### Wordmark & Logo
-Der Schriftzug ist mit einem gedrehten quadratischen Stempel kombiniert. Zwei weiße Linien im Stempel erinnern an die zwei Antwortseiten und funktionieren auch ohne Bilddatei als CSS-Marke.
-
-### Signature Brand Color
-`#145DE6` — ein elektrisches, sachliches Blau für Aktivität, CTA und Fortschritt.
-
-## Technische Architektur
-- `index.html`: semantische Single-Page-Struktur, Modals und Inhaltssektionen.
-- `style.css`: responsive Mobile-First-Styling ohne Framework.
-- `script.js`: UI-Zustand, LocalStorage, Abstimmungen, Timer, Rotation, Einreichungen, Gebote, Demo-Auth und Admin-Demo.
-- `public/manus-routes.json`: Route-Manifest für die Preview.
-- `requirements.md`: Produktanforderungen und spätere Backend-Grenzen.
-
-### Datenmodell für spätere Migration
-Die Demo hält ein gemeinsames Objekt, trennt darin aber logisch `user`, `questions`, `votes`, `submitted` und Status-/Queue-Felder. Für Supabase sollten daraus separate Tabellen werden: `users`, `questions`, `votes`, `queue_entries`, `priority_bids`, `payments`, `publication_events`. Die 1.000-Stimmen-Grenze und Queue-Reihenfolge müssen serverseitig transaktional abgesichert werden.
-
-## Laufzeit
-Der Preview-Dienst ist ein statischer Python-HTTP-Server auf Port 3000. Keine externen Abhängigkeiten, keine echten Zahlungen, kein echter Login und keine serverseitige Zeitsteuerung sind in dieser ersten Frontend-Version aktiviert.
+## Kosten und Konfiguration
+Browserseitig wird nur die öffentliche Firebase-Webkonfiguration benötigt. Admin-Schlüssel und Stripe-Secrets gehören ausschließlich in Firebase/Cloud Functions Secrets. Authentication und Firestore können im Spark-Rahmen starten; Cloud Functions und Stripe-Checkout benötigen die in der Firebase-Dokumentation beschriebene kostenpflichtige Umgebung. Es wurde kein kostenpflichtiges Konto aktiviert.

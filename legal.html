@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Rechtliche Entwürfe und Betreiberinformationen für FRAGE DES LEBENS." />
+  <link rel="icon" href="public/frage-des-lebens-icon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <title>FRAGE DES LEBENS — Rechtliches</title>
+  <style>
+    .legal-shell { width: min(1080px, calc(100% - 44px)); margin: 0 auto; padding: 82px 0 120px; }
+    .legal-intro { max-width: 760px; margin: 22px 0 58px; color: var(--ink-soft); font-size: 17px; }
+    .legal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .legal-card { padding: 24px; border: 1px solid var(--line); background: var(--white); }
+    .legal-card h2 { margin: 8px 0 16px; font-size: 35px; }
+    .legal-card h3 { margin: 22px 0 7px; font-size: 15px; }
+    .legal-card p, .legal-card li { color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+    .legal-card ul { padding-left: 20px; }
+    .legal-card.full { grid-column: 1 / -1; }
+    .legal-warning { padding: 18px 20px; margin-bottom: 38px; border-left: 3px solid var(--blue); background: var(--blue-pale); color: var(--ink-soft); font-size: 13px; }
+    .legal-nav { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 25px; }
+    .legal-nav a { color: var(--blue); font-size: 11px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+    @media (max-width: 700px) { .legal-shell { width: calc(100% - 30px); padding-top: 52px; } .legal-grid { grid-template-columns: 1fr; } .legal-card.full { grid-column: auto; } }
+  </style>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="FRAGE DES LEBENS Startseite"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span><span class="brand-wordmark">FRAGE <em>DES</em> LEBENS</span></a>
+      <a class="account-button" href="index.html">ZURÜCK ZUR STARTSEITE <span>↗</span></a>
+    </header>
+    <main class="legal-shell">
+      <p class="eyebrow">RECHTLICHE ENTWÜRFE</p>
+      <h1>Rechtliches<br /><em style="color:var(--blue);font-style:normal;">für den Start.</em></h1>
+      <p class="legal-intro">Diese Seite enthält Entwürfe und Platzhalter für den späteren Plattformbetrieb. Sie ist keine Rechtsberatung. Vor einer Veröffentlichung müssen Betreiberangaben ergänzt, die Texte an die tatsächlichen Dienste angepasst und rechtlich geprüft werden.</p>
+      <div class="legal-warning"><strong>Vor Veröffentlichung erforderlich:</strong> Alle Angaben in eckigen Klammern ersetzen, Firebase-/Stripe-Konfiguration dokumentieren, Datenschutz- und Verbrauchertexte prüfen sowie Barrierefreiheit und DSA-/BFSG-Anwendbarkeit bewerten.</div>
+      <nav class="legal-nav" aria-label="Rechtliche Bereiche"><a href="#impressum">Impressum</a><a href="#datenschutz">Datenschutz</a><a href="#agb">AGB</a><a href="#widerruf">Widerruf</a><a href="#preise">Kosten</a><a href="#regeln">Moderation</a><a href="#kontakt">Kontakt</a><a href="#launch">Launch-Checkliste</a></nav>
+      <div class="legal-grid">
+        <article class="legal-card" id="impressum"><p class="eyebrow">01 · DDG</p><h2>Impressum</h2><p><strong>[PLATZHALTER: Vollständiger Name oder Firma]</strong><br />[PLATZHALTER: ladungsfähige Anschrift]<br />[PLATZHALTER: vertretungsberechtigte Person]</p><p>Kontakt: [PLATZHALTER: E-Mail-Adresse] · [PLATZHALTER: Telefonnummer, falls erforderlich]</p><p>[PLATZHALTER: Registergericht, Registernummer und Umsatzsteuer-ID, falls vorhanden.]</p><p class="form-disclaimer">Entwurf nach dem Digitale-Dienste-Gesetz; Betreiberangaben vor Veröffentlichung vollständig ergänzen.</p></article>
+        <article class="legal-card" id="datenschutz"><p class="eyebrow">02 · DSGVO</p><h2>Datenschutz</h2><p>FRAGE DES LEBENS verarbeitet nach Einrichtung eines konkreten Firebase-Projekts Kontodaten, Authentifizierungsereignisse, Einreichungen und Stimmen. Firebase Authentication, Cloud Firestore, Hosting und Cloud Functions sind nur einzusetzen, wenn sie in der finalen Datenschutzerklärung mit Zweck, Rechtsgrundlage, Aufbewahrung, Löschung und Drittlandtransfer beschrieben sind.</p><h3>Erforderliche Ergänzungen</h3><ul><li>[PLATZHALTER: Verantwortlicher und Datenschutzkontakt]</li><li>[PLATZHALTER: eingesetzte Firebase-Region und Anbieter]</li><li>[PLATZHALTER: Stripe-Daten, Zahlungs- und Webhook-Prozesse]</li><li>[PLATZHALTER: Löschfristen für Konten, Stimmen, Zahlungen und Logs]</li><li>[PLATZHALTER: Betroffenenrechte und Beschwerdestelle]</li></ul><p>Optionale Analyse- und Marketingdienste sind derzeit nicht aktiviert. Cookie-Consent darf erst erweitert werden, wenn tatsächlich optionale Dienste eingebunden werden.</p></article>
+        <article class="legal-card" id="agb"><p class="eyebrow">03 · VERTRAG</p><h2>AGB</h2><p>Rechtlicher Entwurf für die Nutzung von Konten, kostenlosen Abstimmungen, öffentlichen Ergebnissen, moderierten Einreichungen und kostenpflichtigen Priorisierungen.</p><h3>Noch festzulegen</h3><ul><li>[PLATZHALTER: Betreiber und Vertragspartner]</li><li>[PLATZHALTER: Vertragsschluss, Preise und Leistungsumfang]</li><li>[PLATZHALTER: Moderation, Ablehnung, Rückzug und Kontosperrung]</li><li>[PLATZHALTER: Haftung, Gewährleistung und anwendbares Recht]</li><li>[PLATZHALTER: Umgang mit rechtswidrigen Inhalten und Meldungen]</li></ul></article>
+        <article class="legal-card" id="widerruf"><p class="eyebrow">04 · VERBRAUCHER</p><h2>Widerruf</h2><p>Für Einreichungen und Priorisierungen kann ein Widerrufsrecht oder eine gesetzliche Ausnahme gelten. Die konkrete Ausgestaltung hängt vom Geschäftsmodell, dem Zeitpunkt des Leistungsbeginns und der Ausführung ab.</p><p>[PLATZHALTER: geprüfte Widerrufsbelehrung einfügen.]</p><p>[PLATZHALTER: Muster-Widerrufsformular einfügen.]</p><p class="form-disclaimer">Keine kostenpflichtige Funktion ohne final geprüfte Verbraucherinformationen aktivieren.</p></article>
+        <article class="legal-card" id="preise"><p class="eyebrow">05 · ZAHLUNGEN</p><h2>Kostenpflichtige Funktionen</h2><p>Die Einreichung ist derzeit als Grundentgelt von 1,00 € vorbereitet. Priorisierungen und weitere Gebote sind technisch vorbereitet, aber nicht freigeschaltet.</p><p>Eine Einreichung wird erst nach verifizierter Stripe-Zahlung und serverseitigem Webhook als moderierbar markiert. Es gibt keine simulierten Zahlungen oder künstlichen Erfolgsmeldungen.</p><p>[PLATZHALTER: finale Preise, Umsatzsteuer, Rechnungs- und Erstattungsprozess ergänzen.]</p></article>
+        <article class="legal-card" id="regeln"><p class="eyebrow">06 · PLATTFORM</p><h2>Nutzungs- und Moderationsrichtlinien</h2><p>Fragen müssen kurz, verständlich und inhaltlich unbedenklich sein. Nicht veröffentlicht werden insbesondere rechtswidrige, beleidigende, diskriminierende, irreführende, personenbezogene oder manipulative Inhalte.</p><p>Moderation kann Einreichungen freigeben, bearbeiten, priorisieren, ablehnen oder löschen. Status und Hinweise werden im Benutzerkonto angezeigt. [PLATZHALTER: Melde- und Beschwerdeweg, DSA-/BFSG-Prozess und Reaktionsfristen ergänzen, soweit anwendbar.]</p></article>
+        <article class="legal-card" id="kontakt"><p class="eyebrow">07 · KONTAKT</p><h2>Kontakt</h2><p>Allgemeiner Kontakt: [PLATZHALTER: Kontaktadresse ergänzen.]</p><p>Datenschutz: [PLATZHALTER: Datenschutzkontakt ergänzen.]</p><p>Meldungen zu rechtswidrigen Inhalten: [PLATZHALTER: Meldeweg ergänzen.]</p></article>
+        <article class="legal-card full" id="launch"><p class="eyebrow">08 · VOR DEM LAUNCH</p><h2>Checkliste</h2><ul><li>Betreiber-, Kontakt- und Registerangaben vollständig ersetzen.</li><li>Firebase Auth, Firestore, Functions, App Check und Rules im Emulator/Testprojekt prüfen.</li><li>Admin-Custom-Claims ausschließlich serverseitig vergeben und Admin-Aktionen protokollieren.</li><li>Stripe Secret, Webhook-Signatur, Preise, Rechnungen und Erstattungen konfigurieren; kein Billing ohne Zustimmung.</li><li>Datenschutz, AGB, Widerruf, Preisangaben, Moderationsregeln und Consent an die tatsächlichen Dienste anpassen.</li><li>Backups, Löschkonzept, Rate-Limits, Abuse-Monitoring und Incident-Prozess dokumentieren.</li><li>Tastaturbedienung, Fokus, Kontrast, mobile Darstellung, Screenreader und BFSG-Relevanz prüfen.</li><li>Open-Graph-Vorschauen für öffentliche Ergebnislinks auf dem tatsächlichen Hosting testen.</li></ul><p><a class="text-link" href="legal/LAUNCH-CHECKLIST.md">Technische Launch-Checkliste öffnen <span>↗</span></a></p></article>
+      </div>
+    </main>
+    <footer class="site-footer"><div class="footer-brand">FRAGE <em>DES</em> LEBENS <span>© 2026</span></div><p class="footer-demo">ENTWURF · VOR VERÖFFENTLICHUNG PRÜFEN</p></footer>
+  </div>
+</body>
+</html>

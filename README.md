@@ -1,35 +1,57 @@
 # FRAGE DES LEBENS
 
-Eine dependency-freie Frontend-Demo für eine öffentliche Abstimmungsplattform. Die Website läuft mit HTML, CSS und JavaScript und speichert Demo-Daten im LocalStorage des Browsers.
+FRAGE DES LEBENS ist eine minimalistische Online-Plattform für echte, sichere Abstimmungen über Alltagsfragen. Das bestehende Editorial-Blue-Design bleibt erhalten. Ohne Firebase- oder Stripe-Konfiguration gibt es keine Demo-Fragen, lokalen Stimmen, simulierten Zahlungen oder künstlichen Erfolgsmeldungen.
 
-## Lokal öffnen
+## Schnellstart der Preview
 
-Im Projektordner reicht ein statischer HTTP-Server, weil keine Installation nötig ist. Mit Python 3 kann die Website so gestartet werden:
+Für eine lokale statische Vorschau reicht Python 3:
 
 ```bash
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-Danach `http://127.0.0.1:3000` im Browser öffnen. Alternativ kann der Ordner in VS Code mit einer beliebigen Live-Server-Erweiterung gestartet werden. Das direkte Öffnen per `file://` funktioniert in vielen Browsern ebenfalls, ein lokaler HTTP-Server ist für LocalStorage und Vorschau jedoch zuverlässiger.
+Danach `http://127.0.0.1:3000` öffnen. Die Anwendung zeigt ohne Firebase bewusst den Einrichtungszustand.
 
-## Demo ausprobieren
+## Was implementiert ist
 
-Klicke auf eine der beiden großen Antworten. Die Stimme wird lokal gespeichert, die Gesamtzahl und der Fortschrittsbalken steigen, und eine erneute Abstimmung für dieselbe aktive Frage wird verhindert. Der 72-Stunden-Timer läuft anhand des gespeicherten Startzeitpunkts.
+- Startseite mit genau einer aktiven Frage und höchstens drei zuletzt geladenen Ergebnissen.
+- Eigenständige Ansichten für Alle Fragen, Ergebnisarchiv und permanente Ergebnisdetails.
+- Firestore-Pagination, Archivsuche und Kategorienfilter.
+- Firebase Authentication für Registrierung, Anmeldung, Abmeldung, E-Mail-Verifizierung, Passwort-Reset und Sitzungswiederherstellung.
+- Serverseitige Kontolöschung über `deleteMyAccount` mit Bereinigung eigener privater Daten.
+- Servergebundene Abstimmung über `castVote`: eine Stimme pro Benutzer und Frage, Transaktion, 1.000-Stimmen-Grenze und keine direkten Client-Zähler.
+- Callable `createQuestionCheckout` mit Stripe Checkout; Einreichungen werden erst nach signaturgeprüftem Webhook als `submitted` markiert.
+- Admin-Callable `moderateSubmission` für Freigeben, Ablehnen, Bearbeiten, Löschen und serverseitige Protokollierung.
+- Geplante Rotation von abgeschlossenen/abgelaufenen Runden und der nächsten Warteschlangenfrage.
+- Native Share API und permanenter Ergebnislink mit Open-Graph-Grundmetadaten.
+- Eigenständige rechtliche Entwurfsseite `legal.html` mit Platzhaltern und Launch-Checkliste.
+- Mobile Layout-Erweiterungen und ein Consent-Hinweis ohne aktivierte optionale Tracker.
 
-Für eigene Fragen öffnest du „Eigene Frage einreichen“, legst zuerst über „KONTO“ ein Demo-Konto an und füllst danach Frage und zwei Antworten aus. Die Frage landet mit einem Startgebot von 1,00 € in der lokalen Warteschlange. Im Benutzerbereich kann das eigene Gebot in 0,50-€-Schritten erhöht werden. Das Admin-Dashboard bietet Demo-Aktionen zum Beenden der aktiven Runde und zum Hinzufügen einer Demo-Frage.
+## Firebase und Stripe einrichten
 
-Alle Konto-, Zahlungs- und Abstimmungsfunktionen sind ausschließlich simuliert. Es wird nichts an einen Server übertragen und keine Zahlung ausgelöst.
+1. `firebase-config.example.js` nach `firebase-config.js` kopieren und die Web-App-Werte eintragen.
+2. In Firebase Authentication Email/Password aktivieren.
+3. Cloud Firestore anlegen und `firestore.rules` sowie `firestore.indexes.json` deployen.
+4. Admin-Custom-Claims ausschließlich serverseitig über einen geschützten Prozess vergeben.
+5. App Check, Emulator-Rules-Tests, Rate-Limits und Abuse-Monitoring einrichten.
+6. In `functions/` `npm install` ausführen und die Functions deployen.
+7. Für die kostenpflichtige Einreichung `STRIPE_SECRET_KEY` und `STRIPE_WEBHOOK_SECRET` als Firebase Functions Secrets konfigurieren. Der Stripe-Webhook muss auf die deployte `stripeWebhook`-HTTP-Funktion zeigen.
+8. Erst nach Testprojekt, Budgetfreigabe und rechtlicher Prüfung Firebase Hosting veröffentlichen.
+
+Cloud Functions benötigen laut Firebase-Dokumentation den Blaze-Tarif. Es wurde kein Billing-Konto aktiviert. Ohne Secrets bleibt Stripe deaktiviert und es wird nichts als bezahlt gespeichert.
+
+Die ausführliche Anleitung mit Testfällen und Kostenhinweisen steht in [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md). Rechtliche Platzhalter und Freigaben stehen in [legal.html](legal.html) und [legal/LAUNCH-CHECKLIST.md](legal/LAUNCH-CHECKLIST.md).
 
 ## Projektstruktur
 
-`index.html` enthält die semantische Seite und die Dialoge. `style.css` enthält das responsive Design ohne Framework. `script.js` enthält Zustandsverwaltung, LocalStorage, Timer, Rotation, Abstimmungen, Einreichungen, Gebote sowie die Demo-Konto- und Admin-Ansichten. `architecture.md` beschreibt die Design- und Architekturentscheidungen, während `requirements.md` die Produktanforderungen festhält. `public/manus-routes.json` ist das Routenmanifest für die Preview.
+`index.html`, `style.css` und `script.js` bilden die bestehende Website-Shell. `legal.html` ist die rechtliche Entwurfsseite. `firebase-config.js` enthält nur die lokale öffentliche Web-Konfiguration. `firestore.rules` und `firestore.indexes.json` schützen und optimieren Firestore-Abfragen. `functions/index.js` enthält sichere Abstimmungs-, Moderations- und Rotationslogik; `functions/stripe.js` enthält Checkout und Webhook-Verarbeitung. `firebase.json`, `manus-routes.json` und `public/manus-routes.json` bereiten Hosting und Routen vor.
 
-## Code bearbeiten
+## Status
 
-Für Texte bearbeitest du die Inhalte in `index.html` und die Demo-Fragen sowie die Zustandslogik in `script.js`. Farben, Abstände und Breakpoints liegen am Anfang von `style.css` in den CSS-Variablen. Nach Änderungen genügt ein Neuladen des Browsers. Um den Demo-Zustand zurückzusetzen, öffne die Browser-Konsole und führe `localStorage.removeItem('frage-des-lebens-demo-v1')` aus.
+**Vollständig implementiert:** Frontend-Routen, Auth-UI, Archiv-/Ergebnis-UI, Sharing, serverseitige Vote- und Moderationslogik, Firestore Rules/Indizes, Stripe-Checkout-/Webhook-Vorbereitung, rechtliche Entwurfsseite und mobile Erweiterungen.
 
-## Spätere Cloudflare-Pages-Veröffentlichung
+**Technisch vorbereitet:** konkretes Firebase-Projekt, Auth-Provider-Konfiguration, Firestore-Deployment, Admin-Custom-Claims, App Check, Functions-Deployment, Stripe-Secrets/Webhook, Hosting, Backups und Abuse-Monitoring.
 
-Diese Version ist bereits statisch und benötigt keinen Build-Schritt. Für Cloudflare Pages kannst du ein GitHub- oder GitLab-Repository verbinden, als Build command `true` bzw. keinen Build-Schritt eintragen und als Output directory den Projektordner verwenden. Wenn Cloudflare Pages einen separaten Ausgabeordner verlangt, lege die drei Dateien `index.html`, `style.css` und `script.js` sowie den Ordner `public` in einen dafür gewählten Root oder kopiere sie in einen Ausgabeordner.
+**Noch einzurichten:** Betreiberangaben, Kontaktweg, Firebase-Projektwerte, Zahlungsdaten und alle produktiven Secrets.
 
-Für einen echten Betrieb müssen vor der Veröffentlichung ein Backend und eine Datenbank ergänzt werden. Die serverseitige Ablaufsteuerung, die atomare 1.000-Stimmen-Grenze, Authentifizierung, Stripe-Zahlungen, Gebots- und Erstattungsregeln sowie rechtlich vollständige Impressums- und Datenschutzhinweise dürfen nicht aus dieser Demo als bereits implementiert verstanden werden.
+**Noch rechtlich zu prüfen:** Impressum, Datenschutzerklärung, AGB, Widerruf, Preisangaben, Moderationsrichtlinien, DSA-/BFSG-Anwendbarkeit und Löschkonzept.

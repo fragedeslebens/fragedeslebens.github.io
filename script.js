@@ -1,187 +1,146 @@
-const STORAGE_KEY = "frage-des-lebens-demo-v1";
-const ROUND_LENGTH = 72 * 60 * 60 * 1000;
+import { firebaseConfig } from "./firebase-config.js";
+
+const FIREBASE_VERSION = "11.0.2";
 const MAX_VOTES = 1000;
+const ROUND_LENGTH = 72 * 60 * 60 * 1000;
+const PAGE_SIZE = 12;
 
-const seedQuestions = [
-  { id: "q1", number: "001", text: "Nutella mit oder ohne Butter?", answerA: "MIT BUTTER", answerB: "OHNE BUTTER", total: 842, startedAt: Date.now() - (13 * 60 * 60 * 1000), priority: 0, status: "active", owner: "FRAGE DES LEBENS" },
-  { id: "q2", number: "002", text: "Ist Ananas auf Pizza akzeptabel?", answerA: "JA, KLAR", answerB: "AUF KEINEN FALL", total: 318, startedAt: null, priority: 4, status: "queued", owner: "Demo Redaktion" },
-  { id: "q3", number: "003", text: "Duschen morgens oder abends?", answerA: "MORGENS", answerB: "ABENDS", total: 127, startedAt: null, priority: 3, status: "queued", owner: "Demo Redaktion" },
-  { id: "q4", number: "004", text: "Ketchup auf Nudeln: Ja oder Nein?", answerA: "JA", answerB: "NEIN", total: 72, startedAt: null, priority: 2, status: "queued", owner: "Demo Redaktion" },
-  { id: "q5", number: "005", text: "Filmabend: Untertitel oder synchronisiert?", answerA: "ORIGINAL", answerB: "SYNCHRO", total: 44, startedAt: null, priority: 1, status: "queued", owner: "Demo Redaktion" }
-];
-
-let state = loadState();
+let auth = null;
+let db = null;
+let functions = null;
+let firebaseApi = null;
+let currentUser = null;
+let isAdmin = false;
+let activeQuestion = null;
+let archiveCursor = null;
+let archiveQuestions = [];
+let archiveLoading = false;
 let authMode = "login";
 let toastTimer;
 
-function loadState() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored && Array.isArray(stored.questions)) return stored;
-  } catch (error) {
-    console.warn("Demo-Daten konnten nicht geladen werden.", error);
-  }
-  return {
-    activeId: "q1",
-    questions: seedQuestions,
-    votes: {},
-    submitted: [],
-    user: null,
-    adminMode: false
-  };
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+function hasFirebaseConfig() {
+  return Boolean(firebaseConfig?.apiKey && firebaseConfig?.projectId && !String(firebaseConfig.projectId).includes("DEIN_"));
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-function activeQuestion() {
-  return state.questions.find((question) => question.id === state.activeId) || state.questions[0];
-}
-
-function isVoted() {
-  return Boolean(state.votes[activeQuestion().id]);
-}
-
-function formatNumber(number) {
-  return new Intl.NumberFormat("de-DE").format(number);
-}
-
-function formatEuro(number) {
-  return `${number.toFixed(2).replace(".", ",")} €`;
+function showToast(message, error = false) {
+  const toast = $("#toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.toggle("toast-error", error);
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 4800);
 }
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" }[char]));
+  return String(value ?? "").replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" }[char]));
 }
 
-function renderQuestion() {
-  const question = activeQuestion();
-  document.querySelector("#question-number").textContent = question.number;
-  document.querySelector("#question-heading").textContent = question.text;
-  document.querySelector("#answer-with .answer-label").textContent = question.answerA;
-  document.querySelector("#answer-without .answer-label").textContent = question.answerB;
-  const voted = isVoted();
-  document.querySelectorAll(".answer-button").forEach((button) => { button.disabled = voted; });
-  document.querySelector("#vote-feedback").hidden = !voted;
-  renderStats();
+function formatNumber(number) {
+  return new Intl.NumberFormat("de-DE").format(Number(number || 0));
 }
 
-function renderStats() {
-  const question = activeQuestion();
-  const total = Math.min(question.total, MAX_VOTES);
-  const progress = Math.min((total / MAX_VOTES) * 100, 100);
-  document.querySelector("#total-votes").textContent = formatNumber(total);
-  document.querySelector("#progress-percent").textContent = `${progress.toFixed(1).replace(".", ",")} %`;
-  document.querySelector("#progress-bar").style.width = `${progress}%`;
+function formatDate(value) {
+  const date = value?.toDate ? value.toDate() : new Date(value || 0);
+  if (!date.getTime()) return "—";
+  return new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
-function getRemainingMs() {
-  const question = activeQuestion();
-  if (!question.startedAt) return ROUND_LENGTH;
-  return Math.max(0, ROUND_LENGTH - (Date.now() - question.startedAt));
+function formatDateTime(value) {
+  const date = value?.toDate ? value.toDate() : new Date(value || 0);
+  if (!date.getTime()) return "—";
+  return new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-function renderCountdown() {
-  const remaining = getRemainingMs();
-  const totalSeconds = Math.floor(remaining / 1000);
-  const hours = Math.floor(totalSeconds / 3600).toString().padStart(2, "0");
-  const minutes = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, "0");
-  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
-  document.querySelector("#countdown").textContent = `${hours}:${minutes}:${seconds}`;
-  if (remaining === 0 || activeQuestion().total >= MAX_VOTES) rotateQuestion();
+function toMillis(value) {
+  return value?.toMillis ? value.toMillis() : new Date(value || 0).getTime();
 }
 
-function rotateQuestion(force = false) {
-  const current = activeQuestion();
-  const sortedQueue = state.questions
-    .filter((question) => question.status === "queued")
-    .sort((a, b) => (b.priority - a.priority) || ((a.submittedAt || 0) - (b.submittedAt || 0)));
-  if (!force && current.total < MAX_VOTES && getRemainingMs() > 0) return;
-  if (!sortedQueue.length) return;
-  current.status = "finished";
-  const next = sortedQueue[0];
-  next.status = "active";
-  next.startedAt = Date.now();
-  state.activeId = next.id;
-  saveState();
-  renderAll();
-  showToast(`Neue Frage aktiv: ${next.text}`);
+function errorMessage(error) {
+  const code = error?.code || "";
+  const messages = {
+    "auth/email-already-in-use": "Für diese E-Mail-Adresse existiert bereits ein Konto.",
+    "auth/invalid-credential": "E-Mail oder Passwort ist nicht korrekt.",
+    "auth/weak-password": "Das Passwort muss mindestens sechs Zeichen enthalten.",
+    "auth/too-many-requests": "Zu viele Versuche. Bitte später erneut versuchen.",
+    "permission-denied": "Diese Aktion ist für dein Konto nicht erlaubt.",
+    "functions/unauthenticated": "Bitte melde dich zuerst an.",
+    "functions/already-exists": "Du hast für diese Frage bereits abgestimmt.",
+    "functions/failed-precondition": "Diese Frage ist nicht mehr aktiv.",
+    "functions/unavailable": "Der Dienst ist gerade nicht erreichbar. Bitte später erneut versuchen."
+  };
+  return messages[code] || error?.message || "Die Aktion konnte nicht abgeschlossen werden.";
 }
 
-function castVote(answer) {
-  const question = activeQuestion();
-  if (isVoted()) {
-    showToast("Du hast in dieser Runde bereits abgestimmt.");
-    return;
+function statusLabel(status) {
+  return ({
+    payment_pending: "Zahlung offen",
+    submitted: "Wartend",
+    approved: "Freigegeben",
+    rejected: "Abgelehnt",
+    withdrawn: "Zurückgezogen",
+    queued: "Warteschlange"
+  }[status] || status || "Unbekannt");
+}
+
+function setRuntimeState(label, title) {
+  const badge = $("#runtime-badge");
+  if (badge) badge.textContent = label;
+  document.body.dataset.backendState = label.toLowerCase().replaceAll(" ", "-");
+  if (title) document.title = `FRAGE DES LEBENS — ${title}`;
+}
+
+function setResultMeta(question = null) {
+  const title = question ? `FRAGE DES LEBENS — ${question.text}` : "FRAGE DES LEBENS — Die tägliche Abstimmung";
+  const description = question ? `${question.answerA} oder ${question.answerB}? Sieh dir das vollständige Ergebnis an.` : "Eine Frage. Zwei Seiten. Deine Stimme zählt.";
+  document.title = title;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", description);
+  document.querySelector('meta[property="og:title"]')?.setAttribute("content", title);
+  document.querySelector('meta[property="og:description"]')?.setAttribute("content", description);
+  document.querySelector('meta[property="og:url"]')?.setAttribute("content", window.location.href);
+}
+
+async function loadFirebase() {
+  if (!hasFirebaseConfig()) {
+    setRuntimeState("FIREBASE EINRICHTEN", "Für Live-Daten muss zuerst Firebase eingerichtet werden.");
+    return false;
   }
-  state.votes[question.id] = answer;
-  question.total += 1;
-  saveState();
-  renderQuestion();
-  showToast("Deine Stimme ist gezählt.");
-  if (question.total >= MAX_VOTES) setTimeout(() => rotateQuestion(), 350);
-}
-
-function renderQueue() {
-  const queue = state.questions.filter((question) => question.status === "queued").sort((a, b) => (b.priority - a.priority) || ((a.submittedAt || 0) - (b.submittedAt || 0)));
-  const list = document.querySelector("#queue-list");
-  if (!queue.length) {
-    list.innerHTML = `<div class="queue-row"><span class="queue-rank">—</span><div><p class="queue-question">Die Warteschlange ist leer.</p><p class="queue-meta">Die aktuelle Frage bleibt bestehen.</p></div></div>`;
-    return;
+  try {
+    const [appModule, authModule, firestoreModule, functionsModule] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`),
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-functions.js`)
+    ]);
+    firebaseApi = { ...appModule, ...authModule, ...firestoreModule, ...functionsModule };
+    const app = firebaseApi.initializeApp(firebaseConfig);
+    auth = firebaseApi.getAuth(app);
+    db = firebaseApi.getFirestore(app);
+    functions = firebaseApi.getFunctions(app);
+    await firebaseApi.setPersistence(auth, firebaseApi.browserLocalPersistence);
+    firebaseApi.onAuthStateChanged(auth, handleAuthState);
+    setRuntimeState("LIVE-DATEN", "Eine Frage. Zwei Seiten. Deine Stimme zählt.");
+    return true;
+  } catch (error) {
+    console.error(error);
+    setRuntimeState("FIREBASE FEHLER", "Firebase konnte nicht geladen werden.");
+    showToast(errorMessage(error), true);
+    return false;
   }
-  list.innerHTML = queue.slice(0, 5).map((question, index) => `
-    <div class="queue-row">
-      <span class="queue-rank">${String(index + 1).padStart(2, "0")}</span>
-      <div><p class="queue-question">${escapeHtml(question.text)}</p><p class="queue-meta">${question.owner === "Demo Nutzer" ? "DEINE FRAGE" : "DEMO-WARTESCHLANGE"} · ${question.answerA} / ${question.answerB}</p></div>
-      <span class="queue-bid"><small>GEBOT</small>${formatEuro(question.priority || 1)}</span>
-    </div>`).join("");
 }
 
-function renderAccountButton() {
-  const label = document.querySelector("#account-label");
-  label.textContent = state.user ? "MEIN BEREICH" : "KONTO";
-}
-
-function renderUserDashboard() {
-  const dashboard = document.querySelector("#user-dashboard");
-  const ownQuestions = state.questions.filter((question) => question.owner === "Demo Nutzer");
-  const queue = state.questions.filter((question) => question.status === "queued").sort((a, b) => (b.priority - a.priority) || ((a.submittedAt || 0) - (b.submittedAt || 0)));
-  const ownQueue = ownQuestions.filter((question) => question.status === "queued");
-  const cards = ownQuestions.length ? ownQuestions.map((question) => {
-    const position = queue.findIndex((item) => item.id === question.id) + 1;
-    return `<div class="dashboard-card"><p class="question">${escapeHtml(question.text)}</p><div class="card-meta"><span>${question.status === "queued" ? `Platz ${position} · ${formatEuro(question.priority || 1)} Gebot` : "Aktiv / abgeschlossen"}</span><span class="status-pill ${question.status === "queued" ? "waiting" : ""}">${question.status === "queued" ? "Wartet" : question.status}</span></div></div>`;
-  }).join("") : `<div class="dashboard-card"><p class="question">Noch keine eigene Frage.</p><div class="card-meta"><span>Reiche deine erste Frage ein.</span><span class="status-pill waiting">Bereit</span></div></div>`;
-  dashboard.innerHTML = `<div class="dashboard-title"><h3>Meine Fragen</h3><span>${ownQuestions.length} Einreichung${ownQuestions.length === 1 ? "" : "en"}</span></div>${cards}<div class="dashboard-title" style="margin-top:28px"><h3>Demo-Gebote</h3><span>lokal simuliert</span></div>${ownQueue.length ? ownQueue.map((question) => `<div class="bid-row"><div class="bid-info"><strong>${escapeHtml(question.text)}</strong><span>Aktuelles Gebot</span></div><div><span class="bid-value">${formatEuro(question.priority || 1)}</span><button class="bid-up" type="button" data-bid-id="${question.id}">+ 0,50 €</button></div></div>`).join("") : `<p class="form-disclaimer">Deine eingereichten Fragen erscheinen hier mit ihrer Position und ihrem Gebot.</p>`}`;
-}
-
-function renderAdminDashboard() {
-  const dashboard = document.querySelector("#admin-dashboard");
-  const question = activeQuestion();
-  const queue = state.questions.filter((item) => item.status === "queued").sort((a, b) => (b.priority - a.priority) || ((a.submittedAt || 0) - (b.submittedAt || 0)));
-  dashboard.innerHTML = `<div class="dashboard-title"><h3>Aktuelle Frage</h3><span>Live-Demo</span></div><div class="dashboard-card"><p class="question">${escapeHtml(question.text)}</p><div class="card-meta"><span>${formatNumber(question.total)} Stimmen · ${question.status}</span><span class="status-pill">Aktiv</span></div></div><div class="admin-action-row"><button class="admin-action" type="button" data-admin-action="finish">Aktive Frage beenden</button><button class="admin-action" type="button" data-admin-action="seed">Demo-Frage hinzufügen</button></div><div class="dashboard-title"><h3>Gebotswarteschlange</h3><span>${queue.length} Fragen</span></div>${queue.length ? queue.map((item, index) => `<div class="bid-row"><div class="bid-info"><strong>${index + 1}. ${escapeHtml(item.text)}</strong><span>${item.owner} · ${item.answerA} / ${item.answerB}</span></div><span class="bid-value">${formatEuro(item.priority || 1)}</span></div>`).join("") : `<p class="form-disclaimer">Keine Fragen in der Warteschlange.</p>`}`;
-}
-
-function renderAll() {
-  renderQuestion();
-  renderQueue();
-  renderAccountButton();
-  if (state.user) {
-    document.querySelector("#auth-view").hidden = true;
-    document.querySelector("#account-view").hidden = false;
-    document.querySelector("#account-name").textContent = state.user.name;
-    document.querySelector("#account-email").textContent = state.user.email;
-    document.querySelector(".avatar").textContent = state.user.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-    renderUserDashboard();
-    renderAdminDashboard();
-  } else {
-    document.querySelector("#auth-view").hidden = false;
-    document.querySelector("#account-view").hidden = true;
+async function handleAuthState(user) {
+  currentUser = user;
+  isAdmin = false;
+  if (user) {
+    try { isAdmin = Boolean((await user.getIdTokenResult()).claims.admin); } catch (error) { console.warn("Admin-Claim konnte nicht gelesen werden.", error); }
   }
-  const loginNote = document.querySelector("#submit-login-note");
-  const form = document.querySelector("#submit-form");
-  loginNote.hidden = Boolean(state.user);
-  form.hidden = !state.user;
+  updateAccountUi();
+  renderVoteAvailability();
+  if (currentUser) await loadUserSubmissions();
 }
 
 function openModal(id) {
@@ -191,119 +150,414 @@ function openModal(id) {
   document.body.classList.add("modal-open");
   const focusable = modal.querySelector("input, button");
   if (focusable) setTimeout(() => focusable.focus(), 20);
+  if (id === "submit-modal") updateSubmitState();
 }
 
 function closeModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
   modal.hidden = true;
-  if (!Array.from(document.querySelectorAll(".modal-backdrop")).some((item) => !item.hidden)) document.body.classList.remove("modal-open");
+  if (!$$('.modal-backdrop').some((item) => !item.hidden)) document.body.classList.remove("modal-open");
 }
 
-function showToast(message) {
-  const toast = document.querySelector("#toast");
-  toast.textContent = message;
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 3600);
+function updateSubmitState() {
+  const note = $("#submit-login-note");
+  const form = $("#submit-form");
+  if (!note || !form) return;
+  const ready = Boolean(currentUser?.emailVerified);
+  note.hidden = ready;
+  form.hidden = !ready;
+  if (currentUser && !currentUser.emailVerified) {
+    note.querySelector("strong").textContent = "Bestätige zuerst deine E-Mail-Adresse.";
+    note.querySelector("span").textContent = "Für kostenpflichtige Einreichungen wird ein verifiziertes Konto benötigt.";
+    note.querySelector("[data-open=account-modal]").textContent = "Verifizierungsmail senden →";
+  }
+}
+
+function updateAccountUi() {
+  const accountLabel = $("#account-label");
+  if (accountLabel) accountLabel.textContent = currentUser ? "MEIN BEREICH" : "KONTO";
+  $("#auth-view").hidden = Boolean(currentUser);
+  $("#account-view").hidden = !currentUser;
+  if (!currentUser) { updateSubmitState(); return; }
+  const name = currentUser.displayName || currentUser.email?.split("@")[0] || "Mitglied";
+  $("#account-name").textContent = name;
+  $("#account-email").textContent = currentUser.email || "";
+  $(".avatar").textContent = name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  $(".demo-chip").textContent = currentUser.emailVerified ? "VERIFIZIERT" : "E-MAIL OFFEN";
+  $("#verify-email-button").hidden = currentUser.emailVerified;
+  $("#admin-dashboard").hidden = !isAdmin;
+  $("[data-account-view=admin]").hidden = !isAdmin;
+  updateSubmitState();
+}
+
+function renderVoteAvailability() {
+  const disabled = !activeQuestion || !currentUser?.emailVerified || activeQuestion.status !== "active";
+  $$(".answer-button").forEach((button) => { button.disabled = disabled; });
+  const note = $("#vote-feedback");
+  if (!note) return;
+  if (!currentUser && activeQuestion) {
+    note.hidden = false;
+    note.innerHTML = `<span class="feedback-icon">i</span><span>Bitte melde dich an, um sicher abzustimmen.</span>`;
+  } else if (currentUser && !currentUser.emailVerified) {
+    note.hidden = false;
+    note.innerHTML = `<span class="feedback-icon">i</span><span>Bestätige deine E-Mail-Adresse, um abzustimmen.</span>`;
+  } else if (!activeQuestion) {
+    note.hidden = false;
+    note.innerHTML = `<span class="feedback-icon">i</span><span>Es ist derzeit keine aktive Frage veröffentlicht.</span>`;
+  }
+}
+
+function renderActiveQuestion() {
+  if (!activeQuestion) {
+    $("#question-heading").textContent = "Noch keine aktive Frage.";
+    $("#question-number").textContent = "—";
+    $("#answer-with .answer-label").textContent = "NICHT VERFÜGBAR";
+    $("#answer-without .answer-label").textContent = "NICHT VERFÜGBAR";
+    $("#total-votes").textContent = "—";
+    $("#progress-percent").textContent = "—";
+    $("#progress-bar").style.width = "0%";
+    $("#countdown").textContent = "--:--:--";
+    renderVoteAvailability();
+    renderAllQuestions();
+    return;
+  }
+  const question = activeQuestion;
+  $("#question-number").textContent = question.publicNumber || question.id.slice(0, 3).toUpperCase();
+  $("#question-heading").textContent = question.text;
+  $("#answer-with .answer-label").textContent = question.answerA;
+  $("#answer-without .answer-label").textContent = question.answerB;
+  const total = Number(question.totalVotes || 0);
+  const progress = Math.min((total / MAX_VOTES) * 100, 100);
+  $("#total-votes").textContent = formatNumber(total);
+  $("#progress-percent").textContent = `${progress.toFixed(1).replace(".", ",")} %`;
+  $("#progress-bar").style.width = `${progress}%`;
+  renderVoteAvailability();
+  renderAllQuestions();
+}
+
+function renderTimer() {
+  if (!activeQuestion?.startedAt) { $("#countdown").textContent = "--:--:--"; return; }
+  const remaining = Math.max(0, ROUND_LENGTH - (Date.now() - toMillis(activeQuestion.startedAt)));
+  const seconds = Math.floor(remaining / 1000);
+  const hours = Math.floor(seconds / 3600).toString().padStart(2, "0");
+  const minutes = Math.floor((seconds % 3600) / 60).toString().padStart(2, "0");
+  const secs = (seconds % 60).toString().padStart(2, "0");
+  $("#countdown").textContent = `${hours}:${minutes}:${secs}`;
+}
+
+async function loadActiveQuestion() {
+  if (!db) { renderActiveQuestion(); return; }
+  try {
+    const query = firebaseApi.query(firebaseApi.collection(db, "questions"), firebaseApi.where("status", "==", "active"), firebaseApi.where("visibility", "==", "public"), firebaseApi.limit(1));
+    const snapshot = await firebaseApi.getDocs(query);
+    activeQuestion = snapshot.empty ? null : { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+    renderActiveQuestion();
+    renderTimer();
+  } catch (error) {
+    console.error(error);
+    showToast("Die aktive Frage konnte nicht geladen werden.", true);
+    renderActiveQuestion();
+  }
+}
+
+async function castVote(answer) {
+  if (!currentUser) { openModal("account-modal"); showToast("Bitte melde dich zuerst an."); return; }
+  if (!currentUser.emailVerified) { openModal("account-modal"); showToast("Bitte bestätige zuerst deine E-Mail-Adresse."); return; }
+  if (!activeQuestion || !functions) { showToast("Die Abstimmung ist noch nicht eingerichtet.", true); return; }
+  $$(".answer-button").forEach((button) => { button.disabled = true; });
+  try {
+    const castVoteCall = firebaseApi.httpsCallable(functions, "castVote");
+    await castVoteCall({ questionId: activeQuestion.id, answer: answer === "with" ? "a" : "b" });
+    $("#vote-feedback").hidden = false;
+    $("#vote-feedback").innerHTML = `<span class="feedback-icon">✓</span><span>Deine Stimme ist sicher gespeichert.</span>`;
+    await loadActiveQuestion();
+  } catch (error) {
+    renderVoteAvailability();
+    showToast(errorMessage(error), true);
+  }
+}
+
+async function loadCompletedQuestions(reset = false) {
+  if (!db) { renderArchive(); renderRecentResults(); renderAllQuestions(); return; }
+  if (archiveLoading) return;
+  archiveLoading = true;
+  if (reset) { archiveCursor = null; archiveQuestions = []; }
+  try {
+    const constraints = [firebaseApi.where("status", "==", "completed"), firebaseApi.where("visibility", "==", "public"), firebaseApi.orderBy("endedAt", "desc"), firebaseApi.limit(PAGE_SIZE)];
+    if (archiveCursor) constraints.splice(3, 0, firebaseApi.startAfter(archiveCursor));
+    const snapshot = await firebaseApi.getDocs(firebaseApi.query(firebaseApi.collection(db, "questions"), ...constraints));
+    archiveCursor = snapshot.docs.at(-1) || null;
+    archiveQuestions = [...archiveQuestions, ...snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))];
+    renderArchive(); renderRecentResults(); renderAllQuestions();
+    $("#archive-more").hidden = snapshot.size < PAGE_SIZE;
+  } catch (error) {
+    console.error(error);
+    showToast("Das Ergebnisarchiv konnte nicht geladen werden. Prüfe die Firestore-Indizes.", true);
+  } finally { archiveLoading = false; }
+}
+
+function resultCard(question, compact = false, rank = "") {
+  const a = Number(question.answerCounts?.a || 0);
+  const b = Number(question.answerCounts?.b || 0);
+  const total = Number(question.totalVotes || a + b || 0);
+  const percent = total ? Math.round((a / total) * 100) : 0;
+  return `<a class="result-card ${compact ? "result-card-compact" : ""}" href="?result=${encodeURIComponent(question.id)}#result-page" data-result-id="${escapeHtml(question.id)}"><span class="queue-rank">${rank || formatDate(question.endedAt)}</span><div><p class="queue-question">${escapeHtml(question.text)}</p><p class="queue-meta">${escapeHtml(question.answerA)} / ${escapeHtml(question.answerB)} · ${formatNumber(total)} Stimmen</p></div><span class="queue-bid result-preview"><small>${escapeHtml(question.answerA)}</small>${percent}%</span></a>`;
+}
+
+function renderRecentResults() {
+  const list = $("#recent-results-list");
+  if (!list) return;
+  const recent = archiveQuestions.slice(0, 3);
+  list.innerHTML = recent.length ? recent.map((question, index) => resultCard(question, true, String(index + 1).padStart(2, "0"))).join("") : `<div class="queue-row empty-state"><span class="queue-rank">—</span><div><p class="queue-question">Noch keine abgeschlossenen Fragen.</p><p class="queue-meta">Nach der ersten beendeten Runde erscheinen hier Ergebnisse.</p></div></div>`;
+}
+
+function renderArchive() {
+  const list = $("#archive-list");
+  if (!list) return;
+  if (!db) {
+    list.innerHTML = `<div class="empty-state"><p class="eyebrow">FIREBASE EINRICHTEN</p><p>Das Ergebnisarchiv wird nach Verbindung eines Firebase-Projekts geladen.</p></div>`;
+    $("#archive-more").hidden = true;
+    return;
+  }
+  const search = $("#archive-search")?.value.trim().toLowerCase() || "";
+  const filter = $("#archive-filter")?.value || "all";
+  const filtered = archiveQuestions.filter((question) => {
+    const matchesSearch = !search || [question.text, question.answerA, question.answerB].some((value) => String(value || "").toLowerCase().includes(search));
+    const matchesFilter = filter === "all" || question.category === filter;
+    return matchesSearch && matchesFilter;
+  });
+  list.innerHTML = filtered.length ? filtered.map((question, index) => resultCard(question, false, String(index + 1).padStart(2, "0"))).join("") : `<div class="empty-state"><p>Noch keine passenden Ergebnisse in den geladenen Archivseiten.</p></div>`;
+}
+
+function renderAllQuestions() {
+  const list = $("#all-questions-list");
+  if (!list) return;
+  const active = activeQuestion ? `<a class="question-list-card active-question-card" href="#top" data-route="home"><span class="status-pill">Aktiv</span><strong>${escapeHtml(activeQuestion.text)}</strong><span>${escapeHtml(activeQuestion.answerA)} oder ${escapeHtml(activeQuestion.answerB)} · ${formatNumber(activeQuestion.totalVotes)} Stimmen</span></a>` : `<div class="empty-state"><p>Derzeit ist keine aktive Frage veröffentlicht.</p></div>`;
+  const completed = archiveQuestions.slice(0, 6).map((question) => `<a class="question-list-card" href="?result=${encodeURIComponent(question.id)}#result-page" data-result-id="${escapeHtml(question.id)}"><span class="status-pill waiting">Abgeschlossen · ${formatDate(question.endedAt)}</span><strong>${escapeHtml(question.text)}</strong><span>${escapeHtml(question.answerA)} / ${escapeHtml(question.answerB)}</span></a>`).join("");
+  list.innerHTML = active + (completed || `<div class="empty-state"><p>Abgeschlossene Fragen erscheinen nach der Firebase-Einrichtung.</p></div>`);
+}
+
+async function openResult(id) {
+  if (!db) {
+    $("#result-content").innerHTML = `<div class="empty-state"><p class="eyebrow">FIREBASE EINRICHTEN</p><h2>Ergebnisse sind noch nicht verfügbar.</h2><p>Für permanente Ergebnislinks muss zuerst ein eigenes Firebase-Projekt verbunden werden.</p></div>`;
+    setResultMeta(); return;
+  }
+  if (!id) { $("#result-content").innerHTML = `<div class="empty-state"><p>Kein Ergebnislink angegeben.</p></div>`; setResultMeta(); return; }
+  try {
+    const snapshot = await firebaseApi.getDoc(firebaseApi.doc(db, "questions", id));
+    if (!snapshot.exists() || snapshot.data().status !== "completed" || snapshot.data().visibility !== "public") {
+      $("#result-content").innerHTML = `<div class="empty-state"><p>Dieses öffentliche Ergebnis wurde nicht gefunden.</p></div>`;
+      setResultMeta(); return;
+    }
+    const question = { id: snapshot.id, ...snapshot.data() };
+    setResultMeta(question);
+    const a = Number(question.answerCounts?.a || 0);
+    const b = Number(question.answerCounts?.b || 0);
+    const total = Number(question.totalVotes || a + b || 0);
+    const aPercent = total ? Math.round(a / total * 100) : 0;
+    const bPercent = total ? 100 - aPercent : 0;
+    $("#result-content").innerHTML = `<div class="result-header"><p class="eyebrow">ERGEBNIS · ${formatDate(question.endedAt)}</p><h2 id="result-heading">${escapeHtml(question.text)}</h2><p class="result-lead">Überrascht dich das Ergebnis? Teile es mit deinen Freunden!</p><div class="result-share-actions"><button class="solid-button" type="button" id="share-result">ERGEBNIS TEILEN <span>↗</span></button><button class="outline-button" type="button" id="copy-result">LINK KOPIEREN <span>⧉</span></button></div></div><div class="result-chart"><div class="result-option"><div class="result-option-head"><strong>${escapeHtml(question.answerA)}</strong><span>${aPercent}%</span></div><div class="result-bar"><span style="width:${aPercent}%"></span></div><small>${formatNumber(a)} Stimmen</small></div><div class="result-option"><div class="result-option-head"><strong>${escapeHtml(question.answerB)}</strong><span>${bPercent}%</span></div><div class="result-bar result-bar-secondary"><span style="width:${bPercent}%"></span></div><small>${formatNumber(b)} Stimmen</small></div><div class="result-total"><span>STIMMEN GESAMT</span><strong>${formatNumber(total)}</strong></div></div>`;
+    $("#share-result").addEventListener("click", () => shareResult(question));
+    $("#copy-result").addEventListener("click", () => copyResultLink(question));
+  } catch (error) { console.error(error); showToast("Das Ergebnis konnte nicht geladen werden.", true); }
+}
+
+async function shareResult(question) {
+  const url = new URL(`?result=${encodeURIComponent(question.id)}#result-page`, window.location.href).href;
+  const shareData = { title: `FRAGE DES LEBENS — ${question.text}`, text: `Überrascht dich das Ergebnis? ${question.answerA} oder ${question.answerB}?`, url };
+  try {
+    if (navigator.share) await navigator.share(shareData);
+    else await navigator.clipboard.writeText(url);
+    showToast(navigator.share ? "Teilen geöffnet." : "Ergebnislink kopiert.");
+  } catch (error) { if (error.name !== "AbortError") showToast("Der Link konnte nicht geteilt werden.", true); }
+}
+
+async function copyResultLink(question) {
+  const url = new URL(`?result=${encodeURIComponent(question.id)}#result-page`, window.location.href).href;
+  try { await navigator.clipboard.writeText(url); showToast("Permanenter Ergebnislink kopiert."); } catch (error) { showToast("Kopieren ist in diesem Browser nicht möglich.", true); }
+}
+
+function showRoute(route) {
+  const archive = $("#archive-page");
+  const result = $("#result-page");
+  const allQuestions = $("#all-questions-page");
+  const homeSections = $$('main > section:not(#archive-page):not(#result-page):not(#all-questions-page)');
+  if (route === "archive") {
+    homeSections.forEach((section) => { section.hidden = true; });
+    archive.hidden = false; result.hidden = true; allQuestions.hidden = true;
+    loadCompletedQuestions(!archiveQuestions.length); archive.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (route === "all-questions") {
+    homeSections.forEach((section) => { section.hidden = true; });
+    archive.hidden = true; result.hidden = true; allQuestions.hidden = false; renderAllQuestions();
+    allQuestions.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (route === "result") {
+    homeSections.forEach((section) => { section.hidden = true; });
+    archive.hidden = true; allQuestions.hidden = true; result.hidden = false;
+    openResult(new URLSearchParams(window.location.search).get("result")); result.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    homeSections.forEach((section) => { section.hidden = false; });
+    archive.hidden = true; result.hidden = true; allQuestions.hidden = true; setResultMeta();
+  }
+}
+
+async function submitQuestion(event) {
+  event.preventDefault();
+  if (!currentUser) { openModal("account-modal"); showToast("Bitte melde dich zuerst an."); return; }
+  if (!currentUser.emailVerified) { showToast("Bitte bestätige zuerst deine E-Mail-Adresse.", true); return; }
+  if (!functions) { showToast("Stripe ist noch nicht eingerichtet. Es wurde nichts gespeichert und nichts berechnet.", true); return; }
+  const form = event.currentTarget;
+  const text = $("#new-question").value.trim();
+  const answerA = $("#new-answer-a").value.trim();
+  const answerB = $("#new-answer-b").value.trim();
+  if (!text || !answerA || !answerB || answerA.toLowerCase() === answerB.toLowerCase()) { showToast("Bitte fülle beide unterschiedlichen Antwortmöglichkeiten aus.", true); return; }
+  const button = form.querySelector("button[type=submit]"); button.disabled = true;
+  try {
+    const checkout = firebaseApi.httpsCallable(functions, "createQuestionCheckout");
+    const successUrl = new URL(`${window.location.pathname}?payment=success#account`, window.location.origin).href;
+    const cancelUrl = new URL(`${window.location.pathname}#submit-question`, window.location.origin).href;
+    const response = await checkout({ text, answerA, answerB, successUrl, cancelUrl });
+    if (!response.data?.url) throw new Error("Stripe hat keine Checkout-URL zurückgegeben.");
+    showToast("Weiterleitung zur sicheren Stripe-Zahlung …"); window.location.assign(response.data.url);
+  } catch (error) { showToast(errorMessage(error), true); button.disabled = false; }
+}
+
+async function loadUserSubmissions() {
+  if (!db || !currentUser) return;
+  try {
+    const query = firebaseApi.query(firebaseApi.collection(db, "submissions"), firebaseApi.where("ownerId", "==", currentUser.uid), firebaseApi.orderBy("createdAt", "desc"));
+    const snapshot = await firebaseApi.getDocs(query);
+    const dashboard = $("#user-dashboard");
+    const submissions = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    dashboard.innerHTML = `<div class="dashboard-title"><h3>Meine Fragen</h3><span>${submissions.length} Einreichung${submissions.length === 1 ? "" : "en"}</span></div>${submissions.length ? submissions.map((item) => `<div class="dashboard-card"><p class="question">${escapeHtml(item.text)}</p><div class="card-meta"><span>${formatDateTime(item.createdAt)} · ${escapeHtml(item.answerA)} / ${escapeHtml(item.answerB)}</span><span class="status-pill ${["submitted", "payment_pending"].includes(item.status) ? "waiting" : ""}">${escapeHtml(statusLabel(item.status))}</span></div>${item.moderationNote ? `<p class="form-disclaimer">Hinweis: ${escapeHtml(item.moderationNote)}</p>` : ""}</div>`).join("") : `<div class="dashboard-card"><p class="question">Noch keine eingereichte Frage.</p><div class="card-meta"><span>Deine Fragen erscheinen nach bestätigter Zahlung und Moderation hier.</span></div></div>`}`;
+    if (isAdmin) renderAdminDashboard();
+  } catch (error) {
+    console.warn("Eigene Einreichungen konnten nicht geladen werden.", error);
+    $("#user-dashboard").innerHTML = `<p class="form-disclaimer">Deine Einreichungen konnten gerade nicht geladen werden.</p>`;
+  }
+}
+
+async function renderAdminDashboard() {
+  if (!db || !isAdmin) return;
+  try {
+    const query = firebaseApi.query(firebaseApi.collection(db, "submissions"), firebaseApi.where("status", "==", "submitted"), firebaseApi.orderBy("createdAt", "asc"), firebaseApi.limit(30));
+    const snapshot = await firebaseApi.getDocs(query);
+    const dashboard = $("#admin-dashboard");
+    dashboard.innerHTML = `<div class="dashboard-title"><h3>Moderationswarteschlange</h3><span>${snapshot.size} offen</span></div>${snapshot.empty ? `<p class="form-disclaimer">Keine offenen Einreichungen.</p>` : snapshot.docs.map((doc) => { const item = doc.data(); return `<div class="dashboard-card admin-card"><p class="question">${escapeHtml(item.text)}</p><p class="queue-meta">${escapeHtml(item.answerA)} / ${escapeHtml(item.answerB)} · ${formatDateTime(item.createdAt)}</p><div class="admin-action-row"><button class="admin-action" type="button" data-admin-action="approve" data-submission-id="${escapeHtml(doc.id)}">Freigeben</button><button class="admin-action" type="button" data-admin-action="edit" data-submission-id="${escapeHtml(doc.id)}">Bearbeiten</button><button class="admin-action" type="button" data-admin-action="reject" data-submission-id="${escapeHtml(doc.id)}">Ablehnen</button><button class="admin-action" type="button" data-admin-action="delete" data-submission-id="${escapeHtml(doc.id)}">Löschen</button></div></div>`; }).join("")}`;
+  } catch (error) {
+    console.error(error);
+    $("#admin-dashboard").innerHTML = `<p class="form-disclaimer">Admin-Daten konnten nicht geladen werden. Prüfe Query-Indizes und Admin-Claim.</p>`;
+  }
+}
+
+async function moderateSubmission(submissionId, action) {
+  if (!functions || !isAdmin) return;
+  const payload = { submissionId, action };
+  if (action === "edit") {
+    const text = window.prompt("Neue Frage (leer lassen = nicht ändern):", ""); if (text === null) return;
+    const answerA = window.prompt("Neue Antwort 01 (leer lassen = nicht ändern):", ""); if (answerA === null) return;
+    const answerB = window.prompt("Neue Antwort 02 (leer lassen = nicht ändern):", ""); if (answerB === null) return;
+    payload.text = text.trim(); payload.answerA = answerA.trim(); payload.answerB = answerB.trim();
+  }
+  if (action === "reject") { const note = window.prompt("Optionaler Moderationshinweis:", ""); if (note === null) return; payload.moderationNote = note.trim(); }
+  if (action === "delete" && !window.confirm("Diese Einreichung dauerhaft löschen?")) return;
+  try {
+    const call = firebaseApi.httpsCallable(functions, "moderateSubmission");
+    await call(payload); showToast(action === "approve" ? "Frage freigegeben." : "Moderationsaktion gespeichert.");
+    await renderAdminDashboard(); await loadUserSubmissions();
+  } catch (error) { showToast(errorMessage(error), true); }
 }
 
 function setAuthMode(mode) {
   authMode = mode;
-  document.querySelectorAll(".auth-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.authMode === mode));
-  document.querySelector("#auth-submit").innerHTML = mode === "login" ? "DEMO-ANMELDUNG <span>↗</span>" : "DEMO-KONTO ANLEGEN <span>↗</span>";
+  $$(".auth-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.authMode === mode));
+  $("#auth-submit").innerHTML = mode === "login" ? "ANMELDEN <span>↗</span>" : "KONTO ANLEGEN <span>↗</span>";
+  $("#auth-name").required = mode === "register";
+  document.querySelector('label[for="auth-name"]')?.toggleAttribute("hidden", mode === "login");
+  $("#auth-name").toggleAttribute("hidden", mode === "login");
 }
 
 function bindEvents() {
+  $("#menu-button").addEventListener("click", () => {
+    const drawer = $("#menu-drawer"); const open = drawer.getAttribute("aria-hidden") === "true";
+    drawer.setAttribute("aria-hidden", String(!open)); $("#menu-button").setAttribute("aria-expanded", String(open)); drawer.classList.toggle("open", open);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { $$(".modal-backdrop").filter((modal) => !modal.hidden).forEach((modal) => closeModal(modal.id)); $("#menu-drawer").classList.remove("open"); }
+  });
   document.addEventListener("click", (event) => {
-    const openTarget = event.target.closest("[data-open]");
-    if (openTarget) {
-      const closeCurrent = openTarget.dataset.closeCurrent;
-      if (closeCurrent) closeModal(closeCurrent);
-      openModal(openTarget.dataset.open);
-      if (openTarget.dataset.open === "submit-modal") renderAll();
-      if (openTarget.dataset.open === "account-modal") renderAll();
-      return;
+    const route = event.target.closest("[data-route]");
+    if (route) {
+      event.preventDefault(); const target = route.dataset.route; const result = new URLSearchParams(window.location.search).get("result");
+      if (target === "archive") { history.pushState({}, "", "#archive-page"); showRoute("archive"); }
+      else if (target === "all-questions") { history.pushState({}, "", "#all-questions-page"); showRoute("all-questions"); }
+      else if (target === "result" && result) showRoute("result");
+      else { history.pushState({}, "", "#top"); showRoute("home"); }
+      $("#menu-drawer").classList.remove("open"); return;
     }
+    const openTarget = event.target.closest("[data-open]");
+    if (openTarget) { const current = openTarget.dataset.closeCurrent; if (current) closeModal(current); openModal(openTarget.dataset.open); return; }
     const closeTarget = event.target.closest("[data-close]");
     if (closeTarget) { closeModal(closeTarget.dataset.close); return; }
     if (event.target.classList.contains("modal-backdrop")) { closeModal(event.target.id); return; }
-    const answer = event.target.closest("[data-answer]");
-    if (answer) { castVote(answer.dataset.answer); return; }
-    const bid = event.target.closest("[data-bid-id]");
-    if (bid) {
-      const question = state.questions.find((item) => item.id === bid.dataset.bidId);
-      if (question) { question.priority = (question.priority || 1) + 0.5; saveState(); renderQueue(); renderUserDashboard(); showToast(`Gebot erhöht auf ${formatEuro(question.priority)}.`); }
-      return;
-    }
+    const answer = event.target.closest("[data-answer]"); if (answer) castVote(answer.dataset.answer);
+    const resultCardTarget = event.target.closest("[data-result-id]"); if (resultCardTarget) { history.pushState({}, "", resultCardTarget.getAttribute("href")); showRoute("result"); }
+    const adminAction = event.target.closest("[data-admin-action]"); if (adminAction) moderateSubmission(adminAction.dataset.submissionId, adminAction.dataset.adminAction);
     const accountView = event.target.closest("[data-account-view]");
-    if (accountView) {
-      const admin = accountView.dataset.accountView === "admin";
-      document.querySelectorAll(".account-tab").forEach((tab) => tab.classList.toggle("active", tab === accountView));
-      document.querySelector("#user-dashboard").hidden = admin;
-      document.querySelector("#admin-dashboard").hidden = !admin;
-      if (admin) renderAdminDashboard();
-      return;
-    }
-    const adminAction = event.target.closest("[data-admin-action]");
-    if (adminAction) {
-      if (adminAction.dataset.adminAction === "finish") rotateQuestion(true);
-      if (adminAction.dataset.adminAction === "seed") {
-        state.questions.push({ id: `admin-${Date.now()}`, number: String(state.questions.length + 1).padStart(3, "0"), text: "Kaffee schwarz oder mit Milch?", answerA: "SCHWARZ", answerB: "MIT MILCH", total: 0, startedAt: null, priority: 1, status: "queued", owner: "Demo Admin", submittedAt: Date.now() });
-        saveState(); renderAll(); showToast("Demo-Frage zur Warteschlange hinzugefügt.");
-      }
-      return;
-    }
-    const authTab = event.target.closest("[data-auth-mode]");
-    if (authTab) { setAuthMode(authTab.dataset.authMode); }
+    if (accountView) { const admin = accountView.dataset.accountView === "admin"; $$(".account-tab").forEach((tab) => tab.classList.toggle("active", tab === accountView)); $("#user-dashboard").hidden = admin; $("#admin-dashboard").hidden = !admin; if (admin) renderAdminDashboard(); }
   });
-
-  document.querySelector("#auth-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const name = document.querySelector("#auth-name").value.trim() || "Demo Nutzer";
-    const email = document.querySelector("#auth-email").value.trim() || "demo@frage-des-lebens.de";
-    state.user = { name, email };
-    saveState();
-    renderAll();
-    showToast(authMode === "login" ? "Demo-Anmeldung erfolgreich." : "Demo-Konto angelegt.");
+  $$(".auth-tab").forEach((tab) => tab.addEventListener("click", () => setAuthMode(tab.dataset.authMode)));
+  $("#auth-form").addEventListener("submit", async (event) => {
+    event.preventDefault(); if (!auth) { showToast("Firebase ist noch nicht eingerichtet.", true); return; }
+    const email = $("#auth-email").value.trim(); const password = $("#auth-password").value;
+    try {
+      if (authMode === "register") { const credential = await firebaseApi.createUserWithEmailAndPassword(auth, email, password); const name = $("#auth-name").value.trim(); if (name) await firebaseApi.updateProfile(credential.user, { displayName: name }); await firebaseApi.sendEmailVerification(credential.user); showToast("Konto angelegt. Bitte bestätige deine E-Mail-Adresse."); }
+      else { await firebaseApi.signInWithEmailAndPassword(auth, email, password); showToast("Anmeldung erfolgreich."); }
+      closeModal("account-modal");
+    } catch (error) { showToast(errorMessage(error), true); }
   });
-
-  document.querySelector("#logout-button").addEventListener("click", () => {
-    state.user = null;
-    saveState();
-    renderAll();
-    showToast("Demo-Konto abgemeldet.");
+  $("#password-reset").addEventListener("click", async () => {
+    if (!auth) { showToast("Firebase ist noch nicht eingerichtet.", true); return; }
+    const email = $("#auth-email").value.trim(); if (!email) { showToast("Bitte zuerst deine E-Mail-Adresse eingeben.", true); return; }
+    try { await firebaseApi.sendPasswordResetEmail(auth, email); showToast("E-Mail zum Zurücksetzen wurde angefordert."); } catch (error) { showToast(errorMessage(error), true); }
   });
-
-  document.querySelector("#submit-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!state.user) { showToast("Bitte zuerst ein Demo-Konto öffnen."); return; }
-    const text = document.querySelector("#new-question").value.trim();
-    const answerA = document.querySelector("#new-answer-a").value.trim().toUpperCase();
-    const answerB = document.querySelector("#new-answer-b").value.trim().toUpperCase();
-    if (!text || !answerA || !answerB) return;
-    state.questions.push({ id: `user-${Date.now()}`, number: String(state.questions.length + 1).padStart(3, "0"), text, answerA, answerB, total: 0, startedAt: null, priority: 1, status: "queued", owner: "Demo Nutzer", submittedAt: Date.now() });
-    state.submitted.push({ text, createdAt: Date.now(), amount: 1 });
-    saveState();
-    event.target.reset();
-    updatePreview();
-    closeModal("submit-modal");
-    renderAll();
-    showToast("Deine Frage wurde in die Demo-Warteschlange aufgenommen.");
-    document.querySelector("#queue").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#logout-button").addEventListener("click", async () => { if (auth) await firebaseApi.signOut(auth); closeModal("account-modal"); });
+  $("#delete-account-button").addEventListener("click", async () => {
+    if (!currentUser || !functions || !window.confirm("Konto und eigene Einreichungen, Stimmen sowie Zahlungsdaten endgültig löschen?")) return;
+    try {
+      const call = firebaseApi.httpsCallable(functions, "deleteMyAccount");
+      await call({});
+      if (auth) await firebaseApi.signOut(auth);
+      closeModal("account-modal");
+      showToast("Dein Konto wurde gelöscht.");
+    } catch (error) { showToast(errorMessage(error), true); }
   });
-
-  ["#new-question", "#new-answer-a", "#new-answer-b"].forEach((selector) => document.querySelector(selector).addEventListener("input", updatePreview));
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") document.querySelectorAll(".modal-backdrop").forEach((modal) => { if (!modal.hidden) closeModal(modal.id); }); });
+  $("#verify-email-button").addEventListener("click", async () => { try { await firebaseApi.sendEmailVerification(currentUser); showToast("Verifizierungsmail wurde gesendet."); } catch (error) { showToast(errorMessage(error), true); } });
+  $("#submit-form").addEventListener("submit", submitQuestion);
+  ["#new-question", "#new-answer-a", "#new-answer-b"].forEach((selector) => $(selector).addEventListener("input", () => { $("#preview-question").textContent = $("#new-question").value.trim() || "Deine Frage?"; $("#preview-a").textContent = ($("#new-answer-a").value.trim() || "ANTWORT 01").toUpperCase(); $("#preview-b").textContent = ($("#new-answer-b").value.trim() || "ANTWORT 02").toUpperCase(); }));
+  $("#archive-search").addEventListener("input", renderArchive); $("#archive-filter").addEventListener("change", renderArchive); $("#archive-more").addEventListener("click", () => loadCompletedQuestions(false));
+  $("#cookie-dismiss")?.addEventListener("click", () => { localStorage.setItem("frageleben-cookie-choice", "necessary"); $("#cookie-banner").hidden = true; });
+  $("#cookie-settings")?.addEventListener("click", () => openModal("privacy-modal"));
+  window.addEventListener("popstate", showRouteFromLocation); window.addEventListener("hashchange", showRouteFromLocation);
 }
 
-function updatePreview() {
-  document.querySelector("#preview-question").textContent = document.querySelector("#new-question").value.trim() || "Deine Frage?";
-  document.querySelector("#preview-a").textContent = document.querySelector("#new-answer-a").value.trim().toUpperCase() || "ANTWORT 01";
-  document.querySelector("#preview-b").textContent = document.querySelector("#new-answer-b").value.trim().toUpperCase() || "ANTWORT 02";
+function showRouteFromLocation() {
+  const params = new URLSearchParams(window.location.search);
+  showRoute(params.has("result") ? "result" : window.location.hash === "#archive-page" ? "archive" : window.location.hash === "#all-questions-page" ? "all-questions" : "home");
 }
 
-bindEvents();
-renderAll();
-renderCountdown();
-setInterval(renderCountdown, 1000);
+function handlePaymentReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("payment") === "success") { showToast("Stripe hat dich zurückgeleitet. Der Einreichungsstatus erscheint nach der serverseitigen Zahlungsbestätigung."); history.replaceState({}, "", "#top"); }
+}
+
+async function init() {
+  bindEvents(); setAuthMode("login"); showRouteFromLocation(); handlePaymentReturn();
+  if (!localStorage.getItem("frageleben-cookie-choice")) $("#cookie-banner").hidden = false;
+  const configured = await loadFirebase();
+  if (configured) { await Promise.all([loadActiveQuestion(), loadCompletedQuestions(true)]); showRouteFromLocation(); }
+  else { renderActiveQuestion(); renderRecentResults(); renderAllQuestions(); }
+  setInterval(renderTimer, 1000);
+}
+
+init();
